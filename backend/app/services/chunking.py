@@ -1,4 +1,4 @@
-"""Document chunking (docs/FEATURES.md F-12). Splits cleaned document text
+"""Document chunking. Splits cleaned document text
 into token-bounded chunks for FTS + embedding, each with a content hash for
 de-duplication."""
 

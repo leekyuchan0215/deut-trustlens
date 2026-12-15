@@ -1,6 +1,4 @@
-"""PostgreSQL FTS keyword search + pgvector cosine vector search, combined
-into Hybrid Score = 0.6*keyword + 0.4*vector (docs/DB_SCHEMA.md #14,
-docs/FEATURES.md F-13). Frontend never recomputes this."""
+"""Rank candidates using 60% keyword and 40% vector similarity."""
 
 import uuid
 from dataclasses import dataclass

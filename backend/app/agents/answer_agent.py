@@ -1,5 +1,4 @@
-"""Independent, parallel multi-AI answer generation (docs/PROMPTS.md #6,
-docs/FEATURES.md F-06). GPT/Claude/Gemini never see each other's answers."""
+"""Generate independent GPT, Claude and Gemini responses in parallel."""
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
@@ -16,7 +15,7 @@ logger = logging.getLogger("trustlens.agents.answer")
 _PROVIDERS = ["gpt", "claude", "gemini"]
 
 # Rough per-1K-token USD estimates for the estimated_cost column; not billed,
-# only shown for UI transparency (docs/API_SPEC.md #10 estimated_cost).
+# only shown for UI transparency.
 _COST_PER_1K_TOKENS = {
     "gpt": (0.0025, 0.01),
     "claude": (0.003, 0.015),

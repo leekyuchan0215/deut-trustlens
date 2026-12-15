@@ -73,7 +73,7 @@ PostgreSQL 모델과 기존 리비전을 유지했다. history_service.py에서 
 
 ## 13. 제거 및 통합한 코드
 
-frontend/data/mockData.ts, frontend/lib/mockEngine.ts, services/mock_data_generator.py, mock_pipeline.py의 중복 결과 경로를 없앴다. 기존 real_pipeline.py의 계산·검색·에이전트 연결을 공통 모듈로 분리했다. 프론트엔드의 uuid 및 @types/uuid 직접 의존성을 제거했다. 대회 자료와 기존 테스트는 보존했다.
+frontend/data/mockData.ts, frontend/lib/mockEngine.ts, services/mock_data_generator.py, mock_pipeline.py의 중복 결과 경로를 없앴다. 기존 real_pipeline.py의 계산·검색·에이전트 연결을 공통 모듈로 분리했다. 프론트엔드의 uuid 및 @types/uuid 직접 의존성을 제거했다. 이후 문서 정리에서 중복된 해커톤 설계서와 도구별 안내를 제거했다. [팀 기록](TEAM_TASKS.md), [기존 테스트 학습 자료](hackathon-notes.md)와 테스트 코드는 보존했다.
 
 ## 14. 개선 전후 정량 비교
 

@@ -1,4 +1,4 @@
-// Types mirror docs/API_SPEC.md exactly. Field names stay snake_case to match the API contract.
+// Field names stay snake_case to match the API contract.
 
 export type AnswerPurpose =
   | "fact_check"

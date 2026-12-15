@@ -2,7 +2,7 @@
 
 [실행](../README.md) · [기능과 API](api.md) · [산식](trust-score.md) · [작업 기록](REFACTORING_REPORT.md)
 
-이 문서와 위 링크가 개선 버전 기준이다. 대문자 파일명의 기존 기획·설계 문서는 해커톤 당시 기록으로 보존했다.
+해커톤 당시의 [팀 역할](TEAM_TASKS.md)과 [테스트 학습 자료](hackathon-notes.md)는 별도로 보존했다.
 
 ## 구성
 

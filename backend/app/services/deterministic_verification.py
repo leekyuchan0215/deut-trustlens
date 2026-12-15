@@ -1,6 +1,6 @@
 """Independent, non-LLM verification for calculator / unit conversion / base
-conversion / logic / formula / safe code execution / rule-based claims
-(docs/PROMPTS.md #10). The LLM (see app/agents/verification_agent.py) only
+conversion / logic / formula / safe code execution / rule-based claims.
+The LLM (see app/agents/verification_agent.py) only
 extracts structure from the Claim text; every numeric result here is computed
 by this module, never trusted from the model.
 """

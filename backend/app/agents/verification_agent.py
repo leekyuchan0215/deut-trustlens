@@ -1,7 +1,4 @@
-"""Verification Strategy classification (#9), Deterministic extraction (#10),
-Search Query generation (#11), Evidence evaluation (#12) and Claim
-Verification (#13) from docs/PROMPTS.md. All run on the Judge client.
-"""
+"""Judge calls for verification strategy, calculation inputs, search queries and evidence."""
 
 import json
 from datetime import UTC, datetime

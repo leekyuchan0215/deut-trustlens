@@ -1,11 +1,4 @@
-"""Shared types and JSON-repair helper for all provider clients.
-
-Every provider client (GPT/Claude/Gemini) exposes the same `.chat(...)`
-interface so agents can call any of them interchangeably. Timeout and retry
-are handled per-call here; JSON parsing + a single repair attempt follows
-docs/PROMPTS.md #19 (first response -> parse -> validate -> repair once ->
-fallback).
-"""
+"""Shared provider types and JSON validation with one repair attempt."""
 
 import json
 import logging

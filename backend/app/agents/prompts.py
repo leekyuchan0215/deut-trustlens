@@ -1,8 +1,4 @@
-"""System prompt templates, transcribed from docs/PROMPTS.md.
-
-Every prompt here mirrors the corresponding section of docs/PROMPTS.md
-verbatim in intent. Do not add rules that are not in that document.
-"""
+"""System and user prompt templates for the analysis agents."""
 
 COMMON_PRINCIPLES = """모든 Agent와 Judge는 다음을 지킨다.
 - 사용자 언어로 답한다.

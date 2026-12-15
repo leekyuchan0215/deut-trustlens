@@ -1,4 +1,4 @@
-"""Source quality reference table (docs/TRUST_SCORE.md #7)."""
+"""Source type weights for the evidence index. See docs/trust-score.md."""
 
 SOURCE_QUALITY_BY_TYPE: dict[str, float] = {
     "deterministic_verifier": 100.0,

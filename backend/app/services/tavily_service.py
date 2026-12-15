@@ -1,7 +1,4 @@
-"""Tavily web search (docs/FEATURES.md F-11). Results are returned as plain
-dicts; the caller decides source_type classification and persists them as
-SearchDocument rows. Injected instructions inside returned content are never
-executed — they are treated purely as data by downstream agents."""
+"""Search Tavily and normalize external documents for storage."""
 
 import hashlib
 import logging

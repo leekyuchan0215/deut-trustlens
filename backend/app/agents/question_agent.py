@@ -1,9 +1,4 @@
-"""Real-mode question analysis/refinement (docs/PROMPTS.md #5).
-
-Falls back to the existing rule-based classifier (app/services/question_analysis.py)
-if the LLM call or JSON validation fails, so /api/refine-prompt and the
-pipeline's question_analysis stage always return a usable result.
-"""
+"""Question analysis with rule-based classification when the provider fails."""
 
 import logging
 from datetime import UTC, datetime
