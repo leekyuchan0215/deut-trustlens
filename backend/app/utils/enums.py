@@ -29,69 +29,6 @@ class VerificationBasis(StrEnum):
     subjective = "subjective"
 
 
-class AnalysisStatus(StrEnum):
-    queued = "queued"
-    processing = "processing"
-    completed = "completed"
-    failed = "failed"
-
-
-class PipelineStage(StrEnum):
-    question_analysis = "question_analysis"
-    prompt_refinement = "prompt_refinement"
-    ai_generation = "ai_generation"
-    claim_extraction = "claim_extraction"
-    claim_consolidation = "claim_consolidation"
-    verification_strategy = "verification_strategy"
-    deterministic_verification = "deterministic_verification"
-    search_query_generation = "search_query_generation"
-    evidence_search = "evidence_search"
-    document_storage = "document_storage"
-    chunking = "chunking"
-    embedding = "embedding"
-    hybrid_search = "hybrid_search"
-    evidence_selection = "evidence_selection"
-    claim_verification = "claim_verification"
-    cross_review = "cross_review"
-    risk_analysis = "risk_analysis"
-    trust_score = "trust_score"
-    final_answer = "final_answer"
-    reflection = "reflection"
-    result_storage = "result_storage"
-    completed = "completed"
-    failed = "failed"
-
-
-class DisplayStage(StrEnum):
-    question_analysis = "question_analysis"
-    ai_generation = "ai_generation"
-    claim_extraction = "claim_extraction"
-    evidence_search = "evidence_search"
-    hybrid_search = "hybrid_search"
-    claim_verification = "claim_verification"
-    final_answer = "final_answer"
-
-
-class DisplayStepStatus(StrEnum):
-    pending = "pending"
-    processing = "processing"
-    completed = "completed"
-    failed = "failed"
-
-
-class AIProvider(StrEnum):
-    gpt = "gpt"
-    claude = "claude"
-    gemini = "gemini"
-
-
-class AIResponseStatus(StrEnum):
-    pending = "pending"
-    success = "success"
-    failed = "failed"
-    timeout = "timeout"
-
-
 class ClaimType(StrEnum):
     fact = "fact"
     numeric = "numeric"
@@ -117,12 +54,6 @@ class VerificationStatus(StrEnum):
     contradicted = "contradicted"
 
 
-class EvidenceRelation(StrEnum):
-    support = "support"
-    contradict = "contradict"
-    neutral = "neutral"
-
-
 class SourceType(StrEnum):
     deterministic_verifier = "deterministic_verifier"
     official = "official"
@@ -136,52 +67,13 @@ class SourceType(StrEnum):
     unknown = "unknown"
 
 
-class RiskType(StrEnum):
-    hallucination = "hallucination"
-    source_credibility = "source_credibility"
-    outdated_information = "outdated_information"
-    contradiction = "contradiction"
-
-
-class RiskLevel(StrEnum):
-    low = "low"
-    medium = "medium"
-    high = "high"
-
-
-class DeterministicCheckType(StrEnum):
-    calculator = "calculator"
-    unit_conversion = "unit_conversion"
-    base_conversion = "base_conversion"
-    logic_evaluation = "logic_evaluation"
-    formula = "formula"
-    safe_code_execution = "safe_code_execution"
-    rule_based = "rule_based"
-
-
-class ExecutionMode(StrEnum):
-    mock = "mock"
-    real = "real"
-
-
 ANSWER_PURPOSE_VALUES = [e.value for e in AnswerPurpose]
 QUESTION_TYPE_VALUES = [e.value for e in QuestionType]
 VERIFICATION_BASIS_VALUES = [e.value for e in VerificationBasis]
-ANALYSIS_STATUS_VALUES = [e.value for e in AnalysisStatus]
-PIPELINE_STAGE_VALUES = [e.value for e in PipelineStage]
-DISPLAY_STAGE_VALUES = [e.value for e in DisplayStage]
-DISPLAY_STEP_STATUS_VALUES = [e.value for e in DisplayStepStatus]
-AI_PROVIDER_VALUES = [e.value for e in AIProvider]
-AI_RESPONSE_STATUS_VALUES = [e.value for e in AIResponseStatus]
 CLAIM_TYPE_VALUES = [e.value for e in ClaimType]
 CLAIM_IMPORTANCE_VALUES = [e.value for e in ClaimImportance]
 VERIFICATION_STATUS_VALUES = [e.value for e in VerificationStatus]
-EVIDENCE_RELATION_VALUES = [e.value for e in EvidenceRelation]
 SOURCE_TYPE_VALUES = [e.value for e in SourceType]
-RISK_TYPE_VALUES = [e.value for e in RiskType]
-RISK_LEVEL_VALUES = [e.value for e in RiskLevel]
-DETERMINISTIC_CHECK_TYPE_VALUES = [e.value for e in DeterministicCheckType]
-EXECUTION_MODE_VALUES = [e.value for e in ExecutionMode]
 
 # 7-step display pipeline shown on the loading screen, in order.
 DISPLAY_STEP_ORDER: list[tuple[str, str]] = [

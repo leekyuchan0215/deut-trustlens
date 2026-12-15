@@ -31,3 +31,13 @@ node_modules/
 
 .pytest_cache/
 *.tsbuildinfo
+
+# SQLite database and ownership sidecar for custom file names
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.db.lock*
+*.sqlite
+*.sqlite-*
+*.sqlite.lock*

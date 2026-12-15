@@ -2,6 +2,8 @@
 
 [계산 모듈](../backend/app/services/trust_score_calculator.py) · [입력 구성과 저장](../backend/app/services/result_storage.py) · [위험 판정](../backend/app/services/review.py)
 
+[검색 단계](architecture.md#모드별-검색-차이)의 키워드·벡터 결합 점수는 근거 후보를 고를 때 사용한다. Trust Score 2.0에 직접 더하지 않는다.
+
 평가 대상은 추출된 주장 집합이다. 답변 전체의 정답 확률이나 공급자 성능을 나타내지 않는다. 가중치와 등급 경계는 설명 가능한 시연을 위한 설계값이다. 실제 라벨 데이터로 최적화하지 않았다.
 
 ## 계산 순서

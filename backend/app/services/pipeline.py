@@ -64,7 +64,7 @@ def run_pipeline(question_id: str) -> None:
 
 def _run(db: Session, question_id: str) -> None:
     question = db.get(Question, uuid.UUID(question_id))
-    if question is None:
+    if question is None or question.status != "queued":
         return
 
     try:
@@ -101,9 +101,10 @@ def _run(db: Session, question_id: str) -> None:
     cross_review_mode = "llm_judge"
 
     for stage, display_stage, percent in PIPELINE_STEPS:
-        question.current_stage = stage
-        question.display_stage = display_stage
-        db.commit()
+        if stage != "completed":
+            question.current_stage = stage
+            question.display_stage = display_stage
+            db.commit()
         started = time.monotonic()
 
         if stage == "question_analysis" and question.execution_mode == "real":
@@ -168,7 +169,7 @@ def _run(db: Session, question_id: str) -> None:
             if isinstance(judge_client, DemoJudge):
                 for ctx in verification.web_search_contexts(claim_ctx_by_id):
                     ctx.keyword_queries = [judge_client.expression]
-                    ctx.semantic_queries = []
+                    ctx.semantic_queries = [judge_client.query]
             else:
                 verification.search_query_generation(judge_client, claim_ctx_by_id, question, fallback_notes)
 
@@ -179,8 +180,7 @@ def _run(db: Session, question_id: str) -> None:
             verification.chunking(db, documents)
 
         elif stage == "embedding":
-            if question.execution_mode == "real":
-                verification.embedding(db, documents, fallback_notes)
+            verification.embedding(db, documents, fallback_notes, demo=question.execution_mode == "mock")
 
         elif stage == "evidence_selection":
             all_evidences = verification.evidence_selection(

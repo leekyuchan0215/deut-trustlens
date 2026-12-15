@@ -28,8 +28,15 @@ function AnalyzeContent() {
       <Card className="p-8">
         <ErrorState
           message={error}
-          onRetry={done && questionId ? () => router.replace("/") : undefined}
+          onRetry={done && questionId && progress?.status !== "failed" ? () => router.replace("/") : undefined}
         />
+        {progress?.status === "failed" && (
+          <div className="text-center">
+            <Link href="/history" className="text-sm font-medium text-teal-700 hover:underline">
+              분석 기록에서 재분석하기
+            </Link>
+          </div>
+        )}
         {!questionId && (
           <div className="mt-2 text-center">
             <Link href="/" className="text-sm font-medium text-teal-700 hover:underline">

@@ -23,7 +23,7 @@ from app.models import (
 from app.services import deterministic_verification as detcheck
 from app.services import hybrid_search, tavily_service
 from app.services.chunking import chunk_text
-from app.services.demo import DemoJudge
+from app.services.demo import DemoEmbedding, DemoJudge
 from app.services.embedding_service import EmbeddingService
 from app.services.llm.base import LLMClient, ProviderError
 from app.services.pipeline_common import parallel_for_each
@@ -53,7 +53,7 @@ def web_search_contexts(claim_ctx_by_id: dict[uuid.UUID, ClaimContext]) -> list[
         for ctx in claim_ctx_by_id.values()
         if ctx.verification_mode != "resolved"
         and (
-            getattr(ctx, "requires_web_search", False)
+            ctx.requires_web_search
             or ctx.claim.verification_basis in ("authoritative_fact", "web_evidence", "mixed")
         )
     ]
@@ -236,9 +236,9 @@ def evidence_search(
     all_queries: set[str] = set()
     any_recency = False
     for ctx in web_search_contexts(claim_ctx_by_id):
-        all_queries.update(getattr(ctx, "keyword_queries", []))
-        all_queries.update(getattr(ctx, "semantic_queries", []))
-        any_recency = any_recency or getattr(ctx, "recency_required", False)
+        all_queries.update(ctx.keyword_queries)
+        all_queries.update(ctx.semantic_queries)
+        any_recency = any_recency or ctx.recency_required
 
     if not all_queries:
         return []
@@ -300,7 +300,7 @@ def chunking(db: Session, documents: list[SearchDocument]) -> None:
     db.flush()
 
 
-def embedding(db: Session, documents: list[SearchDocument], fallback_notes: list[str]) -> None:
+def embedding(db: Session, documents: list[SearchDocument], fallback_notes: list[str], *, demo: bool) -> None:
     if not documents:
         return
     document_ids = [d.id for d in documents]
@@ -308,7 +308,7 @@ def embedding(db: Session, documents: list[SearchDocument], fallback_notes: list
     if not chunks:
         return
     try:
-        service = EmbeddingService()
+        service = DemoEmbedding() if demo else EmbeddingService()
         texts = list(dict.fromkeys(c.content for c in chunks))
         by_text = dict(zip(texts, service.embed(texts), strict=True))
         vectors = [by_text[c.content] for c in chunks]
@@ -322,11 +322,11 @@ def embedding(db: Session, documents: list[SearchDocument], fallback_notes: list
         rows.append(
             DocumentEmbedding(
                 chunk_id=chunk.id,
-                embedding_provider="openai",
+                embedding_provider="demo" if demo else "openai",
                 embedding_model=service.model_name,
                 dimension=len(vector),
                 embedding=vector,
-                is_mock=False,
+                is_mock=demo,
             )
         )
     db.add_all(rows)
@@ -336,16 +336,7 @@ def embedding(db: Session, documents: list[SearchDocument], fallback_notes: list
 def evidence_selection(
     db: Session, judge_client: LLMClient, claim_ctx_by_id: dict, question: Question, fallback_notes: list[str]
 ) -> list[Evidence]:
-    embedding_service = None
-    try:
-        if question.execution_mode == "real":
-            embedding_service = EmbeddingService()
-    except ProviderError:
-        pass
-
-    target_ctxs = [
-        ctx for ctx in web_search_contexts(claim_ctx_by_id) if getattr(ctx, "requires_web_search", False)
-    ]
+    target_ctxs = [ctx for ctx in web_search_contexts(claim_ctx_by_id) if ctx.requires_web_search]
     fast_mode = get_settings().pipeline_fast_mode
     hybrid_top_k = get_settings().fast_mode_hybrid_top_k if fast_mode else 5
 
@@ -355,12 +346,11 @@ def evidence_selection(
 
     semantic_queries = sorted({q for ctx in target_ctxs for q in ctx.semantic_queries})
     vectors = {}
-    if (
-        embedding_service
-        and semantic_queries
-        and not any(n.startswith(("embedding_failed", "tavily_search_failed")) for n in fallback_notes)
+    if semantic_queries and not any(
+        n.startswith(("embedding_failed", "tavily_search_failed")) for n in fallback_notes
     ):
         try:
+            embedding_service = DemoEmbedding() if question.execution_mode == "mock" else EmbeddingService()
             vectors = dict(zip(semantic_queries, embedding_service.embed(semantic_queries), strict=True))
         except (ProviderError, ValueError):
             fallback_notes.append("query_embedding_failed")
@@ -372,7 +362,7 @@ def evidence_selection(
             candidates = hybrid_search.search(
                 local_db,
                 question.id,
-                getattr(ctx, "keyword_queries", []),
+                ctx.keyword_queries,
                 query_embeddings,
                 top_k=hybrid_top_k,
             )

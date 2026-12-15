@@ -143,6 +143,6 @@ export const SIDEBAR_ITEMS = [
 
 export const NOT_READY_MESSAGE = "준비 중인 기능입니다.";
 
-export const MOCK_BANNER_MESSAGE = "데모 모드 · 홈 예시 질문만 지원합니다. AI 답변과 검색·의미 판정은 모의 데이터입니다.";
+export const MOCK_BANNER_MESSAGE = "데모 모드 · 홈 예시 질문만 지원합니다. AI 답변·문서·의미 판정은 샘플이며 검색에는 모의 임베딩을 사용합니다.";
 
 export const POLLING_INTERVAL_MS = 2000;

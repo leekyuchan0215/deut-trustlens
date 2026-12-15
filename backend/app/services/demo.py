@@ -1,5 +1,6 @@
 """Local provider samples. No network clients or saved analysis results."""
 
+import re
 from hashlib import sha256
 
 from app.agents.schemas import (
@@ -9,6 +10,7 @@ from app.agents.schemas import (
     ExtractedClaim,
 )
 from app.core.errors import ApiError
+from app.models.document_embedding import EMBEDDING_DIMENSION
 from app.services.question_analysis import classify_question, refine_question
 from app.services.tavily_service import TavilyResult
 from app.utils.enums import ANSWER_PURPOSE_VALUES
@@ -31,12 +33,29 @@ def resolve(text: str) -> tuple[str, str]:
     raise ApiError("DEMO_UNSUPPORTED", "데모에서는 홈의 예시 질문만 지원합니다.", 422)
 
 
+class DemoEmbedding:
+    """Stable token counts in the same vector space for documents and queries."""
+
+    model_name = "demo-token-hash-v1"
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        vectors = []
+        for text in texts:
+            vector = [0.0] * EMBEDDING_DIMENSION
+            for token in re.findall(r"\w+", text.casefold()):
+                bucket = int.from_bytes(sha256(token.encode()).digest()[:4], "big") % EMBEDDING_DIMENSION
+                vector[bucket] += 1.0
+            vectors.append(vector)
+        return vectors
+
+
 class DemoJudge:
     provider = "demo"
     model_name = "sample-v1"
 
     def __init__(self, text: str):
         self.expression, self.answer = resolve(text)
+        self.query = text + " " + self.expression
         self.math = self.answer.isdigit()
 
     def response(self, provider: str) -> str:
@@ -67,18 +86,22 @@ class DemoJudge:
     def search(self) -> list[TavilyResult]:
         if self.expression != "len":
             return []
-        content = "len(s) — Return the length (the number of items) of an object."
+        excerpts = [
+            ("range", "range objects support indexing and len() for sequences."),
+            ("len", "len(s) — Return the length (the number of items) of an object."),
+        ]
         return [
             TavilyResult(
-                "Python built-in functions (데모 발췌)",
-                "https://docs.python.org/3/library/functions.html#len",
+                f"Python {name} (데모 자료)",
+                f"https://docs.python.org/3/library/functions.html#{name}",
                 "docs.python.org",
                 content,
                 "documentation",
                 None,
-                "len",
+                self.expression,
                 sha256(content.encode()).hexdigest(),
             )
+            for name, content in excerpts
         ]
 
     def evaluate(self, candidates: list[dict]) -> EvidenceEvaluationOutput:

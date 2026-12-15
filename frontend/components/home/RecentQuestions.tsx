@@ -50,7 +50,11 @@ export function RecentQuestions() {
           {items.map((item) => (
             <li key={item.question_id} className="flex items-center justify-between gap-4 py-3">
               <Link
-                href={`/result?question_id=${item.question_id}&tab=summary`}
+                href={
+                  item.status === "completed"
+                    ? `/result?question_id=${item.question_id}&tab=summary`
+                    : `/analyze?question_id=${item.question_id}`
+                }
                 className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700 hover:text-teal-700"
               >
                 {item.question}

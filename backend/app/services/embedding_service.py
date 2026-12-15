@@ -4,9 +4,9 @@ from openai import APIError, APITimeoutError, OpenAI, RateLimitError
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from app.core.config import get_settings
+from app.models.document_embedding import EMBEDDING_DIMENSION
 from app.services.llm.base import ProviderError
 
-EMBEDDING_DIMENSION = 1536
 _RETRYABLE = (RateLimitError, APITimeoutError, APIError)
 
 

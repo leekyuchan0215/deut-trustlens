@@ -20,6 +20,11 @@ function EvidenceCard({ evidence }: { evidence: Evidence }) {
       </div>
       <p className="mb-1.5 text-sm font-semibold text-slate-900">{evidence.title}</p>
       <p className="mb-3 text-sm leading-relaxed text-slate-600">{evidence.snippet}</p>
+      {evidence.keyword_score !== null && evidence.vector_score !== null && (
+        <p className="mb-2 text-xs text-slate-500">
+          키워드 {evidence.keyword_score} · 벡터 {evidence.vector_score} · 결합 {evidence.hybrid_score}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
         <span>검색일: {formatDate(evidence.searched_at)}</span>
         <span>{SOURCE_TYPE_LABEL[evidence.source_type]}</span>

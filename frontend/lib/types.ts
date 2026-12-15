@@ -532,7 +532,7 @@ export interface HistoryItem {
   model_names: string[];
   trust_score: number | null;
   grade: string | null;
-  summary: string;
+  summary: string | null;
   tags: string[];
   created_at: string;
   completed_at: string | null;

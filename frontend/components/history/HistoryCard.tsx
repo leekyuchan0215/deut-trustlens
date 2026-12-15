@@ -83,7 +83,7 @@ export function HistoryCard({ item }: { item: HistoryItem }) {
           </div>
           <p className="text-xs text-slate-400">{item.execution_mode === "mock" && "데모 · "}{formatDateTime(item.created_at)}</p>
           <div className="flex items-center gap-2">
-            {item.status === "completed" && (
+            {(item.status === "completed" || item.status === "failed") && (
               <button
                 type="button"
                 onClick={handleReanalyze}
@@ -99,7 +99,7 @@ export function HistoryCard({ item }: { item: HistoryItem }) {
               href={resultHref}
               className="flex items-center gap-1 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
             >
-              결과 보기 &gt;
+              {item.status === "failed" ? "실패 사유" : item.status === "completed" ? "결과 보기" : "진행 상황"} &gt;
             </Link>
           </div>
         </div>

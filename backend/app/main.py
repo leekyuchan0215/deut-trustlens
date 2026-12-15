@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,17 +13,26 @@ from app.core.errors import (
     unhandled_error_handler,
     validation_error_handler,
 )
+from app.db.session import engine
 from app.routers import analyze, health, history, progress, reanalyze, refine_prompt, result
+from app.services.admission import recover_interrupted, server_ownership
 
 settings = get_settings()
 
 if settings.database_url.startswith("sqlite"):
     from app.db.local import configure
-    from app.db.session import engine
 
     configure(engine)
 
-app = FastAPI(title="TrustLens API", version="1.1")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with server_ownership(engine):
+        recover_interrupted(engine)
+        yield
+
+
+app = FastAPI(title="TrustLens API", version="1.1", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

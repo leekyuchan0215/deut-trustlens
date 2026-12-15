@@ -1,4 +1,6 @@
-# 기능 및 API 계약
+# API 계약
+
+[기능 요구사항](requirements.md) · [분석 흐름](architecture.md) · [점수 해석](trust-score.md)
 
 기본 주소는 `http://127.0.0.1:8000`이다. 웹은 같은 출처의 `/api`를 사용한다. 전체 JSON 필드와 스키마는 실행 중인 [Swagger UI](http://127.0.0.1:8000/docs)에서 확인한다.
 
@@ -13,7 +15,13 @@
 | GET /api/history | 선택 필터와 페이지 범위 | 200, items, total, limit, offset |
 | POST /api/reanalyze/{id} | JSON 객체, 선택 answer_purpose | 202, 기존 ID와 새로운 분석 ID |
 
-## 기능 조건
+## 상태와 응답 해석
+
+같은 모드·확정 질문·목적의 queued 또는 processing 요청은 `409 ALREADY_RUNNING`으로 거부한다. 서버 재시작 시 중단된 분석은 failed가 되며 progress의 error_message에서 이유를 받는다. 저장된 내부 오류 코드는 `ANALYSIS_INTERRUPTED`이며 별도 API 응답 필드는 아니다. 실패 결과를 직접 조회하면 `409 ANALYSIS_FAILED`, 완료 전 조회는 `409 RESULT_NOT_READY`이다.
+
+상세 응답의 evidences에서 keyword_score, vector_score, hybrid_score는 검색 관련도다. 0~1 범위이며 검색하지 않은 계산 근거에서는 null일 수 있다. relation은 지지·반박·중립을 구별한다. 데모에서도 실행 모드 값은 호환을 위해 mock을 사용한다. 이전 기록은 새 벡터 점수로 소급 계산하지 않는다. summary의 trust_score와 breakdown의 total_score는 평가 불가일 때 null이다.
+
+## 입력과 필터
 
 - 입력창은 2~2000자의 질문과 하나의 목적을 받는다. 목적은 fact_check, concept_understanding, decision_support, evidence_focused, risk_analysis 중 하나다. 질문 개선은 원문을 보존한다. 실제 분석은 확정된 question을 사용한다. Demo에서는 홈 예시 또는 해당 규칙으로 생성된 개선안만 분석한다.
 - 접수 후 queued → processing → completed 또는 failed로 진행한다. 웹은 2초 간격으로 상태를 조회하고 종료 또는 통신 오류에서 중단한다. 남은 시간은 제공하지 않는다. 일부 공급자가 실패해도 다른 응답에서 주장을 얻으면 진행할 수 있다.
