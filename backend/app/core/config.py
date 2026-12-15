@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,7 +10,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     use_mock: bool = True
 
-    database_url: str = "postgresql+psycopg://trustlens:trustlens@localhost:5432/trustlens"
+    database_url: str = "sqlite:///./demo.sqlite3"
 
     openai_api_key: str = ""
     openai_chat_model: str = ""
@@ -32,29 +33,19 @@ class Settings(BaseSettings):
 
     frontend_origin: str = "http://localhost:3000"
 
-    provider_timeout_seconds: float = 45.0
-    provider_max_retries: int = 2
+    provider_timeout_seconds: float = Field(default=45, gt=0, le=120)
+    provider_max_retries: int = Field(default=2, ge=0, le=4)
     answer_max_tokens: int = 1000
     tavily_max_results_per_query: int = 5
-    embedding_batch_size: int = 64
-    chunk_max_chars: int = 1200
+    embedding_batch_size: int = Field(default=64, ge=1, le=128)
+    chunk_max_chars: int = Field(default=1200, ge=100, le=5000)
 
-    # Demo / presentation: fewer LLM rounds, lighter web search, parallel Tavily.
+    # Optional limits for Real mode retrieval.
     pipeline_fast_mode: bool = False
     fast_mode_max_claims: int = 8
     fast_mode_max_web_claims: int = 4
     fast_mode_tavily_max_queries: int = 4
     fast_mode_hybrid_top_k: int = 3
-
-    # Trust Score component weights (must sum to 1.0)
-    trust_weight_evidence: float = 0.28
-    trust_weight_source: float = 0.12
-    trust_weight_consensus: float = 0.28
-    trust_weight_logic: float = 0.22
-    trust_weight_freshness: float = 0.10
-
-    # Presentation: AI 합의·논리 중심, 근거 부족·경미 Risk에 덜 엄격
-    trust_score_generous_mode: bool = True
 
 
 @lru_cache

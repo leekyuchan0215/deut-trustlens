@@ -11,10 +11,10 @@ def check_db_connected(db: Session) -> bool:
 
 
 def check_pgvector_enabled(db: Session) -> bool:
+    if db.get_bind().dialect.name == "sqlite":
+        return False
     try:
-        result = db.execute(
-            text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
-        ).first()
+        result = db.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).first()
         return result is not None
     except Exception:
         return False

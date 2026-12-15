@@ -1,5 +1,4 @@
 from fastapi import Request, status
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -27,7 +26,9 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content=error_body(
-            "VALIDATION_ERROR", "요청 값이 올바르지 않습니다.", jsonable_encoder(exc.errors())
+            "VALIDATION_ERROR",
+            "요청 값이 올바르지 않습니다.",
+            [{"loc": e["loc"], "type": e["type"]} for e in exc.errors()],
         ),
     )
 
@@ -36,4 +37,10 @@ async def unhandled_error_handler(request: Request, exc: Exception) -> JSONRespo
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content=error_body("INTERNAL_ERROR", "내부 오류가 발생했습니다.", None),
+    )
+
+
+async def database_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=503, content=error_body("DATABASE_ERROR", "데이터베이스 작업에 실패했습니다.")
     )

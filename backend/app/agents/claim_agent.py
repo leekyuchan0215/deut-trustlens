@@ -4,6 +4,7 @@ Both steps run on the Judge client (JUDGE_PROVIDER/JUDGE_MODEL, falling back
 to gpt->claude->gemini) so extraction/consolidation logic is not biased
 toward whichever provider happens to answer first.
 """
+
 import json
 import logging
 

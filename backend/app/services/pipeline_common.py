@@ -1,10 +1,12 @@
-"""Stage bookkeeping shared by app/services/mock_pipeline.py and
-app/services/real_pipeline.py, so progress reporting behaves identically in
-both modes."""
-from datetime import datetime, timezone
+"""Persist progress and group evidence by claim."""
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.models import Question
 
 STAGE_LABELS = {
@@ -39,7 +41,7 @@ def advance_stage(
     question.current_stage = stage
     question.display_stage = display_stage
     question.progress_percent = percent
-    question.estimated_remaining_seconds = max(0, round((100 - percent) / 100 * 3))
+    question.estimated_remaining_seconds = None
     question.stage_details = [
         *question.stage_details,
         {
@@ -50,7 +52,7 @@ def advance_stage(
             "duration_ms": duration_ms,
         },
     ]
-    question.updated_at = datetime.now(timezone.utc)
+    question.updated_at = datetime.now(UTC)
     db.add(question)
     db.commit()
 
@@ -77,12 +79,26 @@ def build_claim_evidence_relations(claims: list, evidences: list) -> list[dict]:
 
 
 def mark_failed(db: Session, question_id: str, error_code: str, error_message: str) -> None:
-    question = db.get(Question, question_id)
+    question = db.get(Question, UUID(question_id))
     if question is None:
         return
     question.status = "failed"
     question.error_code = error_code
     question.error_message = error_message
-    question.updated_at = datetime.now(timezone.utc)
+    question.updated_at = datetime.now(UTC)
     db.add(question)
     db.commit()
+
+
+MAX_PARALLEL_CLAIM_WORKERS = 5
+
+
+def parallel_for_each(items: list, fn) -> None:
+    """Run fn(item) for each item concurrently (pure-LLM calls only — no
+    shared DB session may be touched inside fn)."""
+    if not items:
+        return
+    settings = get_settings()
+    workers = 8 if settings.pipeline_fast_mode else MAX_PARALLEL_CLAIM_WORKERS
+    with ThreadPoolExecutor(max_workers=min(workers, len(items))) as pool:
+        list(pool.map(fn, items))

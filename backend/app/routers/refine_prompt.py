@@ -10,6 +10,9 @@ router = APIRouter(tags=["refine-prompt"])
 
 @router.post("/api/refine-prompt", response_model=RefinePromptResponse)
 def refine_prompt(payload: RefinePromptRequest) -> RefinePromptResponse:
+    from app.services.admission import check_mode
+
+    check_mode()
     settings = get_settings()
 
     if settings.use_mock:
@@ -17,7 +20,11 @@ def refine_prompt(payload: RefinePromptRequest) -> RefinePromptResponse:
         refined = refine_question(payload.question, payload.answer_purpose, question_type)
         keywords = extract_keywords(payload.question)
     else:
-        analysis, _mode = analyze_question(payload.question, payload.answer_purpose)
+        analysis, mode = analyze_question(payload.question, payload.answer_purpose)
+        if mode != "llm_judge":
+            from app.core.errors import ApiError
+
+            raise ApiError("REFINEMENT_FAILED", "질문 개선 서비스 응답을 확인하지 못했습니다.", 503)
         question_type = analysis.question_type
         verification_basis = analysis.verification_basis
         refined = analysis.refined_question

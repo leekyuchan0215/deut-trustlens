@@ -2,6 +2,9 @@
 docs/PROMPTS.md. Enums are validated against the exact value lists in
 app/utils/enums.py — nothing outside those lists is accepted.
 """
+
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.utils.enums import (
@@ -129,7 +132,7 @@ class SearchQueryGenerationOutput(BaseModel):
 class SelectedEvidence(BaseModel):
     evidence_id: str
     source_type: str
-    relation: str = "support"
+    relation: Literal["support", "contradict", "neutral"]
     source_quality_score: float = Field(ge=0, le=100)
     directness_score: float = Field(ge=0, le=100)
     support_score: float = Field(ge=0, le=100)

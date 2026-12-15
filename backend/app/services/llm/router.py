@@ -21,18 +21,9 @@ def get_client(provider: str) -> LLMClient:
 
 
 def get_judge_client() -> tuple[LLMClient, str]:
-    """Resolve the Judge client from JUDGE_PROVIDER/JUDGE_MODEL, falling back
-    to the first provider with a usable key (gpt -> claude -> gemini).
-
-    JUDGE_MODEL, when set, overrides the resolved client's model_name so the
-    Judge can run a stronger/different model than a provider's own
-    independent-answer model (e.g. JUDGE_PROVIDER=openrouter,
-    JUDGE_MODEL=anthropic/claude-opus-4-8 while OPENROUTER_CLAUDE_MODEL is
-    used for Claude's own answer).
-    """
+    """Use the configured judge or the first available direct provider."""
     settings = get_settings()
-    candidates = [settings.judge_provider] if settings.judge_provider else []
-    candidates += ["gpt", "claude", "gemini"]
+    candidates = [settings.judge_provider] if settings.judge_provider else ["gpt", "claude", "gemini"]
 
     last_error: Exception | None = None
     seen = set()

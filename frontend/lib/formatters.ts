@@ -30,8 +30,8 @@ export type ScoreBand = "very-high" | "high" | "medium" | "low" | "very-low";
 export function scoreBand(score: number): ScoreBand {
   if (score >= 90) return "very-high";
   if (score >= 75) return "high";
-  if (score >= 60) return "medium";
-  if (score >= 40) return "low";
+  if (score >= 55) return "medium";
+  if (score >= 35) return "low";
   return "very-low";
 }
 

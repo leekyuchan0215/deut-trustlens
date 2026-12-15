@@ -3,7 +3,8 @@ import time
 import anthropic
 from openai import APIError as OpenAIAPIError
 from openai import APITimeoutError as OpenAIAPITimeoutError
-from openai import OpenAI, RateLimitError as OpenAIRateLimitError
+from openai import OpenAI
+from openai import RateLimitError as OpenAIRateLimitError
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from app.core.config import get_settings
@@ -29,7 +30,7 @@ class ClaudeClient:
         if settings.anthropic_api_key:
             self._mode = "anthropic"
             self._client = anthropic.Anthropic(
-                api_key=settings.anthropic_api_key, timeout=settings.provider_timeout_seconds
+                api_key=settings.anthropic_api_key, max_retries=0, timeout=settings.provider_timeout_seconds
             )
             self.model_name = settings.claude_model or "claude-sonnet-4-5"
         elif settings.openrouter_api_key:
@@ -37,13 +38,12 @@ class ClaudeClient:
             self._client = OpenAI(
                 api_key=settings.openrouter_api_key,
                 base_url="https://openrouter.ai/api/v1",
+                max_retries=0,
                 timeout=settings.provider_timeout_seconds,
             )
             self.model_name = settings.openrouter_claude_model or "anthropic/claude-sonnet-4.5"
         else:
-            raise ProviderError(
-                "claude", "ANTHROPIC_API_KEY 또는 OPENROUTER_API_KEY가 설정되지 않았습니다."
-            )
+            raise ProviderError("claude", "ANTHROPIC_API_KEY 또는 OPENROUTER_API_KEY가 설정되지 않았습니다.")
 
     def chat(self, system_prompt: str, user_prompt: str, max_tokens: int = 2000) -> LLMCallResult:
         if self._mode == "anthropic":

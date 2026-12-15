@@ -23,7 +23,11 @@ def get_history(
     limit: int,
     offset: int,
 ) -> HistoryResponse:
-    query = select(Question).outerjoin(TrustScore, TrustScore.question_id == Question.id)
+    query = (
+        select(Question, TrustScore, FinalResult)
+        .outerjoin(FinalResult, FinalResult.question_id == Question.id)
+        .outerjoin(TrustScore, TrustScore.question_id == Question.id)
+    )
 
     if search:
         like = f"%{search}%"
@@ -32,6 +36,8 @@ def get_history(
         )
     if status:
         query = query.where(Question.status == status)
+    if min_score is not None or max_score is not None:
+        query = query.where(TrustScore.grade != "평가 불가")
     if min_score is not None:
         query = query.where(TrustScore.total_score >= min_score)
     if max_score is not None:
@@ -51,25 +57,23 @@ def get_history(
     query = query.order_by(column.desc() if direction == "desc" else column.asc())
     query = query.limit(limit).offset(offset)
 
-    questions = db.execute(query).scalars().unique().all()
-
+    rows = db.execute(query).all()
+    by_question = {}
+    if rows:
+        responses = db.scalars(
+            select(AIResponse)
+            .where(AIResponse.question_id.in_([q.id for q, _, _ in rows]), AIResponse.status == "success")
+            .order_by(AIResponse.provider)
+        )
+        for response in responses:
+            by_question.setdefault(response.question_id, []).append(response)
     items = []
-    for question in questions:
-        trust_score = db.execute(
-            select(TrustScore).where(TrustScore.question_id == question.id)
-        ).scalar_one_or_none()
-        final_result = db.execute(
-            select(FinalResult).where(FinalResult.question_id == question.id)
-        ).scalar_one_or_none()
-        successful_responses = db.execute(
-            select(AIResponse).where(
-                AIResponse.question_id == question.id, AIResponse.status == "success"
-            )
-        ).scalars().all()
-
+    for question, trust_score, final_result in rows:
+        successful_responses = by_question.get(question.id, [])
         items.append(
             HistoryItem(
                 question_id=str(question.id),
+                execution_mode=question.execution_mode,
                 question=question.selected_question,
                 answer_purpose=question.answer_purpose,
                 question_type=question.question_type,
@@ -77,7 +81,9 @@ def get_history(
                 status=question.status,
                 providers=[r.provider for r in successful_responses],
                 model_names=[r.model_name for r in successful_responses],
-                trust_score=float(trust_score.total_score) if trust_score else None,
+                trust_score=float(trust_score.total_score)
+                if trust_score and trust_score.grade != "평가 불가"
+                else None,
                 grade=trust_score.grade if trust_score else None,
                 summary=final_result.summary if final_result else None,
                 tags=question.tags,

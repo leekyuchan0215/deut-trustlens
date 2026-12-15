@@ -1,3 +1,7 @@
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models import AIResponse, Claim
 import uuid
 from datetime import datetime
 
@@ -26,18 +30,10 @@ class Question(TimestampMixin, Base):
     )
     tags: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="queued")
-    current_stage: Mapped[str] = mapped_column(
-        String(60), nullable=False, server_default="question_analysis"
-    )
-    display_stage: Mapped[str] = mapped_column(
-        String(60), nullable=False, server_default="question_analysis"
-    )
-    progress_percent: Mapped[int] = mapped_column(
-        SmallInteger, nullable=False, server_default="0"
-    )
-    stage_details: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
+    current_stage: Mapped[str] = mapped_column(String(60), nullable=False, server_default="question_analysis")
+    display_stage: Mapped[str] = mapped_column(String(60), nullable=False, server_default="question_analysis")
+    progress_percent: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    stage_details: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
     estimated_remaining_seconds: Mapped[int | None] = mapped_column(nullable=True)
     execution_mode: Mapped[str] = mapped_column(String(20), nullable=False, server_default="mock")
     reanalysis_of_question_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -51,9 +47,7 @@ class Question(TimestampMixin, Base):
     ai_responses: Mapped[list["AIResponse"]] = relationship(
         back_populates="question", cascade="all, delete-orphan"
     )
-    claims: Mapped[list["Claim"]] = relationship(
-        back_populates="question", cascade="all, delete-orphan"
-    )
+    claims: Mapped[list["Claim"]] = relationship(back_populates="question", cascade="all, delete-orphan")
 
     __table_args__ = (
         CheckConstraint(
@@ -65,12 +59,8 @@ class Question(TimestampMixin, Base):
             "status IN ('queued','processing','completed','failed')",
             name="ck_questions_status",
         ),
-        CheckConstraint(
-            "progress_percent BETWEEN 0 AND 100", name="ck_questions_progress"
-        ),
-        CheckConstraint(
-            "execution_mode IN ('mock','real')", name="ck_questions_execution_mode"
-        ),
+        CheckConstraint("progress_percent BETWEEN 0 AND 100", name="ck_questions_progress"),
+        CheckConstraint("execution_mode IN ('mock','real')", name="ck_questions_execution_mode"),
         Index("idx_questions_status", "status"),
         Index("idx_questions_created_at", "created_at"),
         Index("idx_questions_answer_purpose", "answer_purpose"),

@@ -77,11 +77,11 @@ export function HistoryCard({ item }: { item: HistoryItem }) {
               </>
             ) : (
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
-                진행 중
+                {item.status === "completed" ? "평가 불가" : item.status === "failed" ? "실패" : "진행 중"}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400">{formatDateTime(item.created_at)}</p>
+          <p className="text-xs text-slate-400">{item.execution_mode === "mock" && "데모 · "}{formatDateTime(item.created_at)}</p>
           <div className="flex items-center gap-2">
             {item.status === "completed" && (
               <button

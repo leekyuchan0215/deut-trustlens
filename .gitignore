@@ -23,3 +23,11 @@ node_modules/
 # IDE
 .vscode/
 .idea/
+.packages/
+.npm-cache/
+*.sqlite3*
+.ruff_cache/
+.deps/
+
+.pytest_cache/
+*.tsbuildinfo

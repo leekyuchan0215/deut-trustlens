@@ -26,21 +26,13 @@ class TrustScore(TimestampMixin, Base):
     logic_score: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
     freshness_score: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
     base_score: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
-    contradiction_penalty: Mapped[float] = mapped_column(
-        Numeric(5, 2), nullable=False, server_default="0"
-    )
+    contradiction_penalty: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
     risk_penalty: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
     total_score: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
     grade: Mapped[str] = mapped_column(String(50), nullable=False)
-    score_reasons: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
-    strengths: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
-    deductions: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
+    score_reasons: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    strengths: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    deductions: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
     calculation_detail: Mapped[dict] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
     )

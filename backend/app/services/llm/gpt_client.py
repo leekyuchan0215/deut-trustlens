@@ -16,7 +16,9 @@ class GPTClient:
         settings = get_settings()
         if not settings.openai_api_key:
             raise ProviderError("gpt", "OPENAI_API_KEY가 설정되지 않았습니다.")
-        self._client = OpenAI(api_key=settings.openai_api_key, timeout=settings.provider_timeout_seconds)
+        self._client = OpenAI(
+            api_key=settings.openai_api_key, max_retries=0, timeout=settings.provider_timeout_seconds
+        )
         self.model_name = settings.openai_chat_model or "gpt-4o-mini"
         self._max_retries = settings.provider_max_retries
 

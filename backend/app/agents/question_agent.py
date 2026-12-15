@@ -4,22 +4,22 @@ Falls back to the existing rule-based classifier (app/services/question_analysis
 if the LLM call or JSON validation fails, so /api/refine-prompt and the
 pipeline's question_analysis stage always return a usable result.
 """
+
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.agents.prompts import QUESTION_ANALYSIS_SYSTEM, question_analysis_prompt
 from app.agents.schemas import QuestionAnalysisOutput
 from app.services import question_analysis as rule_based
-from app.services.llm.base import call_json
+from app.services.llm.base import ProviderError, call_json
 from app.services.llm.router import get_client
-from app.services.llm.base import ProviderError
 
 logger = logging.getLogger("trustlens.agents.question")
 
 
 def analyze_question(question: str, answer_purpose: str) -> tuple[QuestionAnalysisOutput, str]:
     """Returns (result, mode) where mode is 'llm_judge' or 'rule_fallback'."""
-    current_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    current_date = datetime.now(UTC).strftime("%Y-%m-%d")
     try:
         client = get_client("gpt")
         parsed, meta = call_json(

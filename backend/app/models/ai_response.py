@@ -1,6 +1,20 @@
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models import Question
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,9 +53,7 @@ class AIResponse(TimestampMixin, Base):
 
     __table_args__ = (
         UniqueConstraint("question_id", "provider", name="uq_ai_responses_question_provider"),
-        CheckConstraint(
-            "provider IN ('gpt','claude','gemini')", name="ck_ai_responses_provider"
-        ),
+        CheckConstraint("provider IN ('gpt','claude','gemini')", name="ck_ai_responses_provider"),
         CheckConstraint(
             "status IN ('pending','success','failed','timeout')",
             name="ck_ai_responses_status",

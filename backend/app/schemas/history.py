@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 class HistoryItem(BaseModel):
     question_id: str
+    execution_mode: str
     question: str
     answer_purpose: str
     question_type: str | None = None

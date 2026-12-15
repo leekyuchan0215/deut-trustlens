@@ -3,6 +3,7 @@
 Real mode will replace this with an actual LLM call, but the output shape
 (question_type / verification_basis / suggested_keywords) must stay the same.
 """
+
 import re
 
 _CALCULATION_PATTERN = re.compile(

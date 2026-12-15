@@ -1,9 +1,10 @@
 """Independent, parallel multi-AI answer generation (docs/PROMPTS.md #6,
 docs/FEATURES.md F-06). GPT/Claude/Gemini never see each other's answers."""
+
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.agents.prompts import ANSWER_GENERATION_SYSTEM, answer_generation_prompt
 from app.core.config import get_settings
@@ -39,7 +40,12 @@ class AnswerResult:
 
 
 def _generate_one(
-    provider: str, question: str, question_type: str, verification_basis: str, answer_purpose: str, current_date: str
+    provider: str,
+    question: str,
+    question_type: str,
+    verification_basis: str,
+    answer_purpose: str,
+    current_date: str,
 ) -> AnswerResult:
     try:
         client = get_client(provider)
@@ -61,10 +67,14 @@ def _generate_one(
     try:
         result = client.chat(
             ANSWER_GENERATION_SYSTEM,
-            answer_generation_prompt(question, question_type, verification_basis, answer_purpose, current_date),
+            answer_generation_prompt(
+                question, question_type, verification_basis, answer_purpose, current_date
+            ),
             max_tokens=get_settings().answer_max_tokens,
         )
-    except ProviderError as exc:
+        if not result.text.strip():
+            raise ValueError("empty_response")
+    except (ProviderError, ValueError, AttributeError, IndexError):
         return AnswerResult(
             provider=provider,
             model_name=client.model_name,
@@ -76,7 +86,7 @@ def _generate_one(
             total_tokens=None,
             estimated_cost=None,
             error_code="PROVIDER_CALL_FAILED",
-            error_message=exc.message,
+            error_message="모델 호출에 실패했거나 응답이 비어 있습니다.",
         )
 
     input_tokens = result.input_tokens or 0
@@ -102,10 +112,18 @@ def _generate_one(
 def generate_answers(
     question: str, question_type: str, verification_basis: str, answer_purpose: str
 ) -> list[AnswerResult]:
-    current_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    current_date = datetime.now(UTC).strftime("%Y-%m-%d")
     with ThreadPoolExecutor(max_workers=len(_PROVIDERS)) as pool:
         futures = [
-            pool.submit(_generate_one, provider, question, question_type, verification_basis, answer_purpose, current_date)
+            pool.submit(
+                _generate_one,
+                provider,
+                question,
+                question_type,
+                verification_basis,
+                answer_purpose,
+                current_date,
+            )
             for provider in _PROVIDERS
         ]
         return [f.result() for f in futures]

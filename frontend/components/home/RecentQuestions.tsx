@@ -60,7 +60,7 @@ export function RecentQuestions() {
                   <ScoreBadge score={item.trust_score} />
                 ) : (
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
-                    진행 중
+                    {item.status === "completed" ? "평가 불가" : item.status === "failed" ? "실패" : "진행 중"}
                   </span>
                 )}
                 <span className="text-xs text-slate-400">{formatDate(item.created_at)}</span>

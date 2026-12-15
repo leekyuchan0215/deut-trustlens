@@ -14,7 +14,8 @@ function EvidenceCard({ evidence }: { evidence: Evidence }) {
           {evidence.domain}
         </SafeExternalLink>
         <span className="shrink-0 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700">
-          관련도 {relevancePercent(evidence.hybrid_score)}%
+          {evidence.relation === "support" ? "지지" : evidence.relation === "contradict" ? "반박" : "중립"}
+          {evidence.hybrid_score !== null && <> · 검색 관련도 {relevancePercent(evidence.hybrid_score)}%</>}
         </span>
       </div>
       <p className="mb-1.5 text-sm font-semibold text-slate-900">{evidence.title}</p>
@@ -56,7 +57,7 @@ export function EvidenceTab({
   evidences: Evidence[];
   deterministicChecks: DeterministicCheck[];
 }) {
-  const sorted = [...evidences].sort((a, b) => a.rank - b.rank);
+  const sorted = evidences.filter((e) => e.source_type !== "deterministic_verifier").sort((a, b) => a.rank - b.rank);
 
   return (
     <Card className="p-6">

@@ -2,8 +2,9 @@
 Search Query generation (#11), Evidence evaluation (#12) and Claim
 Verification (#13) from docs/PROMPTS.md. All run on the Judge client.
 """
+
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.agents.prompts import (
     CLAIM_VERIFICATION_SYSTEM,
@@ -54,7 +55,7 @@ def extract_deterministic(
 def generate_search_queries(
     judge_client: LLMClient, claim_text: str, verification_basis: str
 ) -> tuple[SearchQueryGenerationOutput | None, dict]:
-    current_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    current_date = datetime.now(UTC).strftime("%Y-%m-%d")
     return call_json(
         judge_client,
         SEARCH_QUERY_SYSTEM,

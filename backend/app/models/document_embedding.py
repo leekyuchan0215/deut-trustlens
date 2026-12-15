@@ -25,16 +25,12 @@ class DocumentEmbedding(CreatedAtMixin, Base):
     )
     embedding_provider: Mapped[str] = mapped_column(String(50), nullable=False)
     embedding_model: Mapped[str] = mapped_column(String(150), nullable=False)
-    dimension: Mapped[int] = mapped_column(
-        Integer, nullable=False, server_default=str(EMBEDDING_DIMENSION)
-    )
+    dimension: Mapped[int] = mapped_column(Integer, nullable=False, server_default=str(EMBEDDING_DIMENSION))
     embedding: Mapped[list] = mapped_column(Vector(EMBEDDING_DIMENSION), nullable=False)
     is_mock: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
     __table_args__ = (
-        CheckConstraint(
-            f"dimension = {EMBEDDING_DIMENSION}", name="ck_document_embeddings_dimension"
-        ),
+        CheckConstraint(f"dimension = {EMBEDDING_DIMENSION}", name="ck_document_embeddings_dimension"),
         Index("idx_document_embeddings_chunk", "chunk_id"),
         Index(
             "idx_document_embeddings_hnsw",

@@ -1,3 +1,5 @@
+> 해커톤 당시의 기록입니다. 현재 실행 방법과 계약은 [README](../README.md) 및 [현행 기술 문서](architecture.md)를 참고하세요.
+
 # TrustLens Database Schema
 
 ## 1. 문서 목적

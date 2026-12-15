@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class AnswerPurpose(str, Enum):
+class AnswerPurpose(StrEnum):
     fact_check = "fact_check"
     concept_understanding = "concept_understanding"
     decision_support = "decision_support"
@@ -9,7 +9,7 @@ class AnswerPurpose(str, Enum):
     risk_analysis = "risk_analysis"
 
 
-class QuestionType(str, Enum):
+class QuestionType(StrEnum):
     calculation = "calculation"
     simple_fact = "simple_fact"
     comparison = "comparison"
@@ -21,7 +21,7 @@ class QuestionType(str, Enum):
     general = "general"
 
 
-class VerificationBasis(str, Enum):
+class VerificationBasis(StrEnum):
     deterministic = "deterministic"
     authoritative_fact = "authoritative_fact"
     web_evidence = "web_evidence"
@@ -29,14 +29,14 @@ class VerificationBasis(str, Enum):
     subjective = "subjective"
 
 
-class AnalysisStatus(str, Enum):
+class AnalysisStatus(StrEnum):
     queued = "queued"
     processing = "processing"
     completed = "completed"
     failed = "failed"
 
 
-class PipelineStage(str, Enum):
+class PipelineStage(StrEnum):
     question_analysis = "question_analysis"
     prompt_refinement = "prompt_refinement"
     ai_generation = "ai_generation"
@@ -62,7 +62,7 @@ class PipelineStage(str, Enum):
     failed = "failed"
 
 
-class DisplayStage(str, Enum):
+class DisplayStage(StrEnum):
     question_analysis = "question_analysis"
     ai_generation = "ai_generation"
     claim_extraction = "claim_extraction"
@@ -72,27 +72,27 @@ class DisplayStage(str, Enum):
     final_answer = "final_answer"
 
 
-class DisplayStepStatus(str, Enum):
+class DisplayStepStatus(StrEnum):
     pending = "pending"
     processing = "processing"
     completed = "completed"
     failed = "failed"
 
 
-class AIProvider(str, Enum):
+class AIProvider(StrEnum):
     gpt = "gpt"
     claude = "claude"
     gemini = "gemini"
 
 
-class AIResponseStatus(str, Enum):
+class AIResponseStatus(StrEnum):
     pending = "pending"
     success = "success"
     failed = "failed"
     timeout = "timeout"
 
 
-class ClaimType(str, Enum):
+class ClaimType(StrEnum):
     fact = "fact"
     numeric = "numeric"
     calculation = "calculation"
@@ -104,12 +104,12 @@ class ClaimType(str, Enum):
     opinion = "opinion"
 
 
-class ClaimImportance(str, Enum):
+class ClaimImportance(StrEnum):
     core = "core"
     supporting = "supporting"
 
 
-class VerificationStatus(str, Enum):
+class VerificationStatus(StrEnum):
     pending = "pending"
     verified = "verified"
     weak_evidence = "weak_evidence"
@@ -117,13 +117,13 @@ class VerificationStatus(str, Enum):
     contradicted = "contradicted"
 
 
-class EvidenceRelation(str, Enum):
+class EvidenceRelation(StrEnum):
     support = "support"
     contradict = "contradict"
     neutral = "neutral"
 
 
-class SourceType(str, Enum):
+class SourceType(StrEnum):
     deterministic_verifier = "deterministic_verifier"
     official = "official"
     government = "government"
@@ -136,20 +136,20 @@ class SourceType(str, Enum):
     unknown = "unknown"
 
 
-class RiskType(str, Enum):
+class RiskType(StrEnum):
     hallucination = "hallucination"
     source_credibility = "source_credibility"
     outdated_information = "outdated_information"
     contradiction = "contradiction"
 
 
-class RiskLevel(str, Enum):
+class RiskLevel(StrEnum):
     low = "low"
     medium = "medium"
     high = "high"
 
 
-class DeterministicCheckType(str, Enum):
+class DeterministicCheckType(StrEnum):
     calculator = "calculator"
     unit_conversion = "unit_conversion"
     base_conversion = "base_conversion"
@@ -159,7 +159,7 @@ class DeterministicCheckType(str, Enum):
     rule_based = "rule_based"
 
 
-class ExecutionMode(str, Enum):
+class ExecutionMode(StrEnum):
     mock = "mock"
     real = "real"
 
@@ -205,15 +205,12 @@ PIPELINE_STEPS: list[tuple[str, str, int]] = [
     ("deterministic_verification", "evidence_search", 46),
     ("search_query_generation", "evidence_search", 50),
     ("evidence_search", "evidence_search", 58),
-    ("document_storage", "evidence_search", 62),
     ("chunking", "hybrid_search", 68),
     ("embedding", "hybrid_search", 74),
-    ("hybrid_search", "hybrid_search", 80),
     ("evidence_selection", "hybrid_search", 84),
     ("claim_verification", "claim_verification", 89),
     ("cross_review", "claim_verification", 92),
     ("risk_analysis", "claim_verification", 94),
-    ("trust_score", "final_answer", 96),
     ("final_answer", "final_answer", 98),
     ("result_storage", "final_answer", 99),
     ("completed", "final_answer", 100),

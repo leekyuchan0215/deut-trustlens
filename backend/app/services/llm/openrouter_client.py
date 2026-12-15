@@ -2,6 +2,7 @@
 (so the Judge can run a different/stronger model than any single provider's
 own independent-answer model), and internally by ClaudeClient as a fallback
 when ANTHROPIC_API_KEY is not set."""
+
 import time
 
 from openai import APIError, APITimeoutError, OpenAI, RateLimitError
@@ -23,9 +24,12 @@ class OpenRouterClient:
         self._client = OpenAI(
             api_key=settings.openrouter_api_key,
             base_url="https://openrouter.ai/api/v1",
+            max_retries=0,
             timeout=settings.provider_timeout_seconds,
         )
-        self.model_name = model_name or settings.judge_model or settings.openrouter_claude_model or "openai/gpt-4o-mini"
+        self.model_name = (
+            model_name or settings.judge_model or settings.openrouter_claude_model or "openai/gpt-4o-mini"
+        )
         self._max_retries = settings.provider_max_retries
 
     def chat(self, system_prompt: str, user_prompt: str, max_tokens: int = 2000) -> LLMCallResult:

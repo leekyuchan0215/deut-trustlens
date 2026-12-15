@@ -7,7 +7,8 @@ from app.core.uuid_utils import parse_question_id
 from app.db.session import get_db
 from app.models import Question
 from app.schemas.analyze import ReanalyzeRequest, ReanalyzeResponse
-from app.services import mock_pipeline, real_pipeline
+from app.services import pipeline
+from app.services.admission import enqueue
 
 router = APIRouter(tags=["reanalyze"])
 
@@ -49,11 +50,8 @@ def reanalyze(
         execution_mode="mock" if use_mock else "real",
         reanalysis_of_question_id=original.id,
     )
-    db.add(new_question)
-    db.commit()
-    db.refresh(new_question)
+    enqueue(db, new_question)
 
-    pipeline = mock_pipeline if use_mock else real_pipeline
     background_tasks.add_task(pipeline.run_pipeline, str(new_question.id))
 
     return ReanalyzeResponse(

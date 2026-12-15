@@ -31,9 +31,10 @@ export const ANSWER_PURPOSE_LABEL: Record<AnswerPurpose, string> = {
 };
 
 export const EXAMPLE_QUESTIONS: string[] = [
-  "RAG와 Fine-tuning 중 무엇이 더 좋은 방법인가요?",
-  "2024년 하이트 신제품 출시일은?",
-  "전기차 배터리는 얼마나 오래 사용할 수 있나요?",
+  "25 × 4는 얼마야?",
+  "12 + 8은 얼마인가요?",
+  "Python의 len 함수는 무엇을 반환하나요?",
+  "달빛 도서관의 이용 시간은?",
 ];
 
 export const VERIFICATION_BASIS_LABEL: Record<VerificationBasis, string> = {
@@ -142,6 +143,6 @@ export const SIDEBAR_ITEMS = [
 
 export const NOT_READY_MESSAGE = "준비 중인 기능입니다.";
 
-export const MOCK_BANNER_MESSAGE = "UI Mock 데이터 · 실제 AI 검증 결과가 아닙니다.";
+export const MOCK_BANNER_MESSAGE = "데모 모드 · 홈 예시 질문만 지원합니다. AI 답변과 검색·의미 판정은 모의 데이터입니다.";
 
 export const POLLING_INTERVAL_MS = 2000;

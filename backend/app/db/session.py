@@ -13,12 +13,17 @@ engine = create_engine(settings.database_url, pool_pre_ping=True, future=True)
 # including from worker threads during parallel LLM calls. With the default
 # (True), any attribute access after a commit triggers an implicit SELECT —
 # unsafe when that access happens off the thread that owns the Session.
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True, expire_on_commit=False)
+SessionLocal = sessionmaker(
+    bind=engine, autoflush=False, autocommit=False, future=True, expire_on_commit=False
+)
 
 
 def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()

@@ -1,6 +1,7 @@
 """PostgreSQL FTS keyword search + pgvector cosine vector search, combined
 into Hybrid Score = 0.6*keyword + 0.4*vector (docs/DB_SCHEMA.md #14,
 docs/FEATURES.md F-13). Frontend never recomputes this."""
+
 import uuid
 from dataclasses import dataclass
 
@@ -24,6 +25,18 @@ class HybridSearchResult:
 
 def _keyword_scores(db: Session, question_id: uuid.UUID, queries: list[str]) -> dict[uuid.UUID, float]:
     scores: dict[uuid.UUID, float] = {}
+    if db.get_bind().dialect.name == "sqlite":
+        chunks = db.scalars(
+            select(DocumentChunk)
+            .join(SearchDocument, DocumentChunk.document_id == SearchDocument.id)
+            .where(SearchDocument.question_id == question_id)
+        )
+        terms = set(" ".join(queries).casefold().split())
+        for chunk in chunks:
+            hits = sum(term in chunk.content.casefold() for term in terms)
+            if hits:
+                scores[chunk.id] = hits / len(terms)
+        return scores
     for query in queries:
         if not query or not query.strip():
             continue
@@ -83,8 +96,7 @@ def search(
         return []
 
     chunks = {
-        c.id: c
-        for c in db.execute(select(DocumentChunk).where(DocumentChunk.id.in_(chunk_ids))).scalars()
+        c.id: c for c in db.execute(select(DocumentChunk).where(DocumentChunk.id.in_(chunk_ids))).scalars()
     }
     document_ids = {c.document_id for c in chunks.values()}
     documents = {
