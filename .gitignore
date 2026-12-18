@@ -62,3 +62,6 @@ htmlcov/
 *.sqlite3.lock
 *.sqlite3-journal
 *.sqlite3.lock-journal
+
+# Test result reports
+test-results.xml
