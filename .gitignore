@@ -41,3 +41,24 @@ node_modules/
 *.sqlite
 *.sqlite-*
 *.sqlite.lock*
+
+# Python virtual environments
+.venv/
+.venv311_backup/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
+
+# Local database files
+*.sqlite3
+*.sqlite3.lock
+*.sqlite3-journal
+*.sqlite3.lock-journal

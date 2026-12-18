@@ -9,6 +9,7 @@ import ast
 import operator
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation, localcontext
 
 
 def _bounded_power(base, exponent):
@@ -27,7 +28,6 @@ _BIN_OPS = {
     ast.Pow: _bounded_power,
 }
 _UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg, ast.Not: operator.not_}
-_BOOL_OPS = {ast.And: all, ast.Or: any}
 _CMP_OPS = {
     ast.Eq: operator.eq,
     ast.NotEq: operator.ne,
@@ -66,9 +66,15 @@ def _eval_node(node: ast.AST, variables: dict[str, float]):
         return _BIN_OPS[type(node.op)](_eval_node(node.left, variables), _eval_node(node.right, variables))
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
         return _UNARY_OPS[type(node.op)](_eval_node(node.operand, variables))
-    if isinstance(node, ast.BoolOp) and type(node.op) in _BOOL_OPS:
-        values = [_eval_node(v, variables) for v in node.values]
-        return _BOOL_OPS[type(node.op)](values)
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, (ast.And, ast.Or)):
+        result = _eval_node(node.values[0], variables)
+        for operand in node.values[1:]:
+            if isinstance(node.op, ast.And) and not result:
+                break
+            if isinstance(node.op, ast.Or) and result:
+                break
+            result = _eval_node(operand, variables)
+        return result
     if isinstance(node, ast.Compare):
         left = _eval_node(node.left, variables)
         for op, comparator in zip(node.ops, node.comparators, strict=False):
@@ -234,11 +240,17 @@ def _results_match(expected, claimed_raw: str | None) -> bool:
     if claimed_raw is None or claimed_raw.strip() == "":
         return False
     try:
-        expected_f = float(expected)
-        claimed_f = float(str(claimed_raw).strip().replace(",", ""))
-        return abs(expected_f - claimed_f) < 1e-6
-    except (TypeError, ValueError):
+        actual = Decimal(expected) if isinstance(expected, int) else Decimal(str(expected))
+        claimed = Decimal(claimed_raw.strip().replace(",", ""))
+    except InvalidOperation:
         return str(expected).strip().lower() == str(claimed_raw).strip().lower()
+    if not actual.is_finite() or not claimed.is_finite():
+        return False
+    if actual == claimed:
+        return True
+    with localcontext() as context:
+        context.prec = len(actual.as_tuple().digits) + len(claimed.as_tuple().digits) + 2
+        return abs(actual - claimed) < Decimal("1e-6")
 
 
 def run_check(
@@ -354,7 +366,11 @@ def run_check(
         if check_type == "base_conversion":
             if value is None or from_base is None or to_base is None:
                 raise UnsafeExpressionError("진법 변환에 필요한 값이 부족합니다.")
-            value_str = str(value).split(".")[0] if isinstance(value, float) else str(value)
+            if isinstance(value, float):
+                if not value.is_integer():
+                    raise UnsafeExpressionError("진법 변환은 정수만 지원합니다.")
+                value = int(value)
+            value_str = str(value)
             expected_str = convert_base(value_str, from_base, to_base)
             passed = (ai_claimed_result or "").strip().lower() == expected_str.lower()
             return DeterministicResult(

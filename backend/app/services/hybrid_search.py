@@ -60,6 +60,8 @@ def _keyword_scores(db: Session, question_id: uuid.UUID, queries: list[str]) -> 
 
 
 def _cosine_similarity(left: list[float], right: list[float]) -> float:
+    if len(left) != len(right):
+        raise ValueError("벡터 차원이 일치하지 않습니다.")
     denominator = math.hypot(*left) * math.hypot(*right)
     if not denominator:
         return 0.0
@@ -108,6 +110,9 @@ def search(
     query_embeddings: list[list[float]],
     top_k: int = 5,
 ) -> list[HybridSearchResult]:
+    if top_k <= 0:
+        return []
+
     keyword_scores = _keyword_scores(db, question_id, keyword_queries)
     vector_scores = _vector_scores(db, question_id, query_embeddings)
 
