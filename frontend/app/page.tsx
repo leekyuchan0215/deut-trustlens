@@ -96,7 +96,7 @@ export default function HomePage() {
                 setQuestion(e.target.value.slice(0, MAX_QUESTION_LENGTH));
                 if (validationError) setValidationError(null);
               }}
-              placeholder="예: RAG와 Fine-tuning 중 무엇이 더 좋은 방법인가요?"
+              placeholder="예: Python의 len 함수는 무엇을 반환하나요?"
               rows={5}
               maxLength={MAX_QUESTION_LENGTH}
               aria-describedby="question-help question-count"

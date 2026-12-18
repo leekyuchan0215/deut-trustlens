@@ -20,6 +20,7 @@ from app.schemas.common import (
 
 class ResultSummaryResponse(BaseModel):
     question_id: str
+    execution_mode: str
     status: str
     original_question: str
     refined_question: str | None = None
@@ -27,7 +28,7 @@ class ResultSummaryResponse(BaseModel):
     answer_purpose: str
     question_type: str | None = None
     verification_basis: str | None = None
-    trust_score: float
+    trust_score: float | None
     grade: str
     summary: str
     final_answer: str
@@ -43,6 +44,7 @@ class ResultSummaryResponse(BaseModel):
 
 class ResultDetailResponse(BaseModel):
     question_id: str
+    execution_mode: str
     status: str
     original_question: str
     refined_question: str | None = None

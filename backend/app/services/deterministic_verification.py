@@ -1,13 +1,22 @@
 """Independent, non-LLM verification for calculator / unit conversion / base
-conversion / logic / formula / safe code execution / rule-based claims
-(docs/PROMPTS.md #10). The LLM (see app/agents/verification_agent.py) only
+conversion / logic / formula / safe code execution / rule-based claims.
+The LLM (see app/agents/verification_agent.py) only
 extracts structure from the Claim text; every numeric result here is computed
 by this module, never trusted from the model.
 """
+
 import ast
 import operator
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation, localcontext
+
+
+def _bounded_power(base, exponent):
+    if abs(exponent) > 64 or abs(base) > 1e100:
+        raise ValueError("계산 범위를 벗어났습니다.")
+    return operator.pow(base, exponent)
+
 
 _BIN_OPS = {
     ast.Add: operator.add,
@@ -16,10 +25,9 @@ _BIN_OPS = {
     ast.Div: operator.truediv,
     ast.FloorDiv: operator.floordiv,
     ast.Mod: operator.mod,
-    ast.Pow: operator.pow,
+    ast.Pow: _bounded_power,
 }
 _UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg, ast.Not: operator.not_}
-_BOOL_OPS = {ast.And: all, ast.Or: any}
 _CMP_OPS = {
     ast.Eq: operator.eq,
     ast.NotEq: operator.ne,
@@ -28,7 +36,15 @@ _CMP_OPS = {
     ast.Gt: operator.gt,
     ast.GtE: operator.ge,
 }
-_SAFE_FUNCS = {"round": round, "abs": abs, "min": min, "max": max, "pow": pow, "int": int, "float": float}
+_SAFE_FUNCS = {
+    "round": round,
+    "abs": abs,
+    "min": min,
+    "max": max,
+    "pow": _bounded_power,
+    "int": int,
+    "float": float,
+}
 
 
 class UnsafeExpressionError(Exception):
@@ -50,12 +66,18 @@ def _eval_node(node: ast.AST, variables: dict[str, float]):
         return _BIN_OPS[type(node.op)](_eval_node(node.left, variables), _eval_node(node.right, variables))
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
         return _UNARY_OPS[type(node.op)](_eval_node(node.operand, variables))
-    if isinstance(node, ast.BoolOp) and type(node.op) in _BOOL_OPS:
-        values = [_eval_node(v, variables) for v in node.values]
-        return _BOOL_OPS[type(node.op)](values)
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, (ast.And, ast.Or)):
+        result = _eval_node(node.values[0], variables)
+        for operand in node.values[1:]:
+            if isinstance(node.op, ast.And) and not result:
+                break
+            if isinstance(node.op, ast.Or) and result:
+                break
+            result = _eval_node(operand, variables)
+        return result
     if isinstance(node, ast.Compare):
         left = _eval_node(node.left, variables)
-        for op, comparator in zip(node.ops, node.comparators):
+        for op, comparator in zip(node.ops, node.comparators, strict=False):
             if type(op) not in _CMP_OPS:
                 raise UnsafeExpressionError("허용되지 않은 비교 연산자")
             right = _eval_node(comparator, variables)
@@ -74,6 +96,8 @@ def _eval_node(node: ast.AST, variables: dict[str, float]):
 def safe_eval(expression: str, variables: dict[str, float] | None = None):
     variables = variables or {}
     try:
+        if len(expression) > 512:
+            raise ValueError("수식이 너무 깁니다.")
         tree = ast.parse(expression, mode="eval")
     except SyntaxError as exc:
         raise UnsafeExpressionError(f"식을 해석할 수 없습니다: {exc}") from exc
@@ -82,14 +106,32 @@ def safe_eval(expression: str, variables: dict[str, float] | None = None):
 
 _UNIT_TO_BASE = {
     # length -> meters
-    "mm": 0.001, "cm": 0.01, "m": 1.0, "km": 1000.0,
-    "in": 0.0254, "ft": 0.3048, "yd": 0.9144, "mi": 1609.344,
+    "mm": 0.001,
+    "cm": 0.01,
+    "m": 1.0,
+    "km": 1000.0,
+    "in": 0.0254,
+    "ft": 0.3048,
+    "yd": 0.9144,
+    "mi": 1609.344,
     # mass -> grams
-    "mg": 0.001, "g": 1.0, "kg": 1000.0, "lb": 453.592, "oz": 28.3495,
+    "mg": 0.001,
+    "g": 1.0,
+    "kg": 1000.0,
+    "lb": 453.592,
+    "oz": 28.3495,
     # volume -> liters
-    "ml": 0.001, "l": 1.0, "gal": 3.78541,
+    "ml": 0.001,
+    "l": 1.0,
+    "gal": 3.78541,
     # time -> seconds
-    "s": 1.0, "sec": 1.0, "min": 60.0, "minute": 60.0, "hr": 3600.0, "hour": 3600.0, "day": 86400.0,
+    "s": 1.0,
+    "sec": 1.0,
+    "min": 60.0,
+    "minute": 60.0,
+    "hr": 3600.0,
+    "hour": 3600.0,
+    "day": 86400.0,
 }
 _LENGTH = {"mm", "cm", "m", "km", "in", "ft", "yd", "mi"}
 _MASS = {"mg", "g", "kg", "lb", "oz"}
@@ -198,11 +240,17 @@ def _results_match(expected, claimed_raw: str | None) -> bool:
     if claimed_raw is None or claimed_raw.strip() == "":
         return False
     try:
-        expected_f = float(expected)
-        claimed_f = float(str(claimed_raw).strip().replace(",", ""))
-        return abs(expected_f - claimed_f) < 1e-6
-    except (TypeError, ValueError):
+        actual = Decimal(expected) if isinstance(expected, int) else Decimal(str(expected))
+        claimed = Decimal(claimed_raw.strip().replace(",", ""))
+    except InvalidOperation:
         return str(expected).strip().lower() == str(claimed_raw).strip().lower()
+    if not actual.is_finite() or not claimed.is_finite():
+        return False
+    if actual == claimed:
+        return True
+    with localcontext() as context:
+        context.prec = len(actual.as_tuple().digits) + len(claimed.as_tuple().digits) + 2
+        return abs(actual - claimed) < Decimal("1e-6")
 
 
 def run_check(
@@ -231,13 +279,17 @@ def run_check(
                 ai_claimed_result=ai_claimed_result or "",
                 check_passed=passed,
                 verification_status="verified" if passed else "contradicted",
-                verification_confidence=100.0 if passed else 100.0,
+                verification_confidence=100.0,
                 verification_reason=(
                     "독립 계산 결과와 AI 응답이 일치합니다."
                     if passed
                     else f"독립 계산 결과({expected_str})와 AI 응답({ai_claimed_result})이 다릅니다."
                 ),
-                execution_detail={"engine": "restricted_ast", "expression": input_expression, "variables": variables},
+                execution_detail={
+                    "engine": "restricted_ast",
+                    "expression": input_expression,
+                    "variables": variables,
+                },
             )
 
         if check_type == "logic_evaluation":
@@ -254,9 +306,13 @@ def run_check(
                     ai_claimed_result=ai_claimed_result or "",
                     check_passed=False,
                     verification_status="weak_evidence",
-                    verification_confidence=40.0,
+                    verification_confidence=0.0,
                     verification_reason="AI가 주장한 결과를 참/거짓으로 해석할 수 없습니다.",
-                    execution_detail={"engine": "restricted_ast_logic", "expression": input_expression, "variables": variables},
+                    execution_detail={
+                        "engine": "restricted_ast_logic",
+                        "expression": input_expression,
+                        "variables": variables,
+                    },
                     limitations=["AI 응답에서 논리값을 추출하지 못함"],
                 )
             passed = claimed_bool == expected
@@ -273,7 +329,11 @@ def run_check(
                     if passed
                     else f"논리식 평가 결과({expected_str})와 AI 응답이 다릅니다."
                 ),
-                execution_detail={"engine": "restricted_ast_logic", "expression": input_expression, "variables": variables},
+                execution_detail={
+                    "engine": "restricted_ast_logic",
+                    "expression": input_expression,
+                    "variables": variables,
+                },
             )
 
         if check_type == "unit_conversion":
@@ -295,13 +355,22 @@ def run_check(
                     if passed
                     else f"독립 변환 결과({expected_str} {to_unit})와 AI 응답이 다릅니다."
                 ),
-                execution_detail={"engine": "unit_conversion", "from_unit": from_unit, "to_unit": to_unit, "value": value},
+                execution_detail={
+                    "engine": "unit_conversion",
+                    "from_unit": from_unit,
+                    "to_unit": to_unit,
+                    "value": value,
+                },
             )
 
         if check_type == "base_conversion":
             if value is None or from_base is None or to_base is None:
                 raise UnsafeExpressionError("진법 변환에 필요한 값이 부족합니다.")
-            value_str = str(value).split(".")[0] if isinstance(value, float) else str(value)
+            if isinstance(value, float):
+                if not value.is_integer():
+                    raise UnsafeExpressionError("진법 변환은 정수만 지원합니다.")
+                value = int(value)
+            value_str = str(value)
             expected_str = convert_base(value_str, from_base, to_base)
             passed = (ai_claimed_result or "").strip().lower() == expected_str.lower()
             return DeterministicResult(
@@ -317,7 +386,12 @@ def run_check(
                     if passed
                     else f"독립 변환 결과({expected_str})와 AI 응답이 다릅니다."
                 ),
-                execution_detail={"engine": "base_conversion", "from_base": from_base, "to_base": to_base, "value": value_str},
+                execution_detail={
+                    "engine": "base_conversion",
+                    "from_base": from_base,
+                    "to_base": to_base,
+                    "value": value_str,
+                },
             )
 
         if check_type == "rule_based":
@@ -334,9 +408,13 @@ def run_check(
                     ai_claimed_result=ai_claimed_result or "",
                     check_passed=False,
                     verification_status="weak_evidence",
-                    verification_confidence=40.0,
+                    verification_confidence=0.0,
                     verification_reason="AI가 주장한 결과를 참/거짓으로 해석할 수 없습니다.",
-                    execution_detail={"engine": "rule_based", "expression": input_expression, "variables": variables},
+                    execution_detail={
+                        "engine": "rule_based",
+                        "expression": input_expression,
+                        "variables": variables,
+                    },
                     limitations=["AI 응답에서 논리값을 추출하지 못함"],
                 )
             passed = claimed_bool == expected
@@ -353,12 +431,16 @@ def run_check(
                     if passed
                     else f"규칙 기반 검증 결과({expected_str})와 AI 응답이 다릅니다."
                 ),
-                execution_detail={"engine": "rule_based", "expression": input_expression, "variables": variables},
+                execution_detail={
+                    "engine": "rule_based",
+                    "expression": input_expression,
+                    "variables": variables,
+                },
             )
 
         raise UnsafeExpressionError(f"지원하지 않는 check_type: {check_type}")
 
-    except UnsafeExpressionError as exc:
+    except (UnsafeExpressionError, ArithmeticError, TypeError, ValueError, RecursionError) as exc:
         return DeterministicResult(
             check_type=check_type,
             input_expression=input_expression or "",
@@ -366,7 +448,7 @@ def run_check(
             ai_claimed_result=ai_claimed_result or "",
             check_passed=False,
             verification_status="weak_evidence",
-            verification_confidence=40.0,
+            verification_confidence=0.0,
             verification_reason=f"입력 또는 단위가 불명확하여 독립 검증을 완료하지 못했습니다: {exc}",
             execution_detail={"engine": "error", "error": str(exc)},
             limitations=["결정적 검증 입력 불명확"],

@@ -1,6 +1,6 @@
-"""PostgreSQL FTS keyword search + pgvector cosine vector search, combined
-into Hybrid Score = 0.6*keyword + 0.4*vector (docs/DB_SCHEMA.md #14,
-docs/FEATURES.md F-13). Frontend never recomputes this."""
+"""Rank candidates using 60% keyword and 40% vector similarity."""
+
+import math
 import uuid
 from dataclasses import dataclass
 
@@ -24,6 +24,18 @@ class HybridSearchResult:
 
 def _keyword_scores(db: Session, question_id: uuid.UUID, queries: list[str]) -> dict[uuid.UUID, float]:
     scores: dict[uuid.UUID, float] = {}
+    if db.get_bind().dialect.name == "sqlite":
+        chunks = db.scalars(
+            select(DocumentChunk)
+            .join(SearchDocument, DocumentChunk.document_id == SearchDocument.id)
+            .where(SearchDocument.question_id == question_id)
+        )
+        terms = set(" ".join(queries).casefold().split())
+        for chunk in chunks:
+            hits = sum(term in chunk.content.casefold() for term in terms)
+            if hits:
+                scores[chunk.id] = hits / len(terms)
+        return scores
     for query in queries:
         if not query or not query.strip():
             continue
@@ -47,10 +59,33 @@ def _keyword_scores(db: Session, question_id: uuid.UUID, queries: list[str]) -> 
     return scores
 
 
+def _cosine_similarity(left: list[float], right: list[float]) -> float:
+    if len(left) != len(right):
+        raise ValueError("벡터 차원이 일치하지 않습니다.")
+    denominator = math.hypot(*left) * math.hypot(*right)
+    if not denominator:
+        return 0.0
+    dot = math.fsum(a * b for a, b in zip(left, right, strict=True))
+    return max(0.0, min(1.0, dot / denominator))
+
+
 def _vector_scores(
     db: Session, question_id: uuid.UUID, query_embeddings: list[list[float]]
 ) -> dict[uuid.UUID, float]:
     scores: dict[uuid.UUID, float] = {}
+    if not query_embeddings:
+        return scores
+    if db.get_bind().dialect.name == "sqlite":
+        stmt = (
+            select(DocumentChunk.id, DocumentEmbedding.embedding)
+            .join(DocumentEmbedding, DocumentEmbedding.chunk_id == DocumentChunk.id)
+            .join(SearchDocument, DocumentChunk.document_id == SearchDocument.id)
+            .where(SearchDocument.question_id == question_id)
+        )
+        for chunk_id, vector in db.execute(stmt):
+            values = list(map(float, vector))
+            scores[chunk_id] = max(_cosine_similarity(query, values) for query in query_embeddings)
+        return scores
     for embedding in query_embeddings:
         distance = DocumentEmbedding.embedding.cosine_distance(embedding)
         stmt = (
@@ -62,7 +97,7 @@ def _vector_scores(
             .limit(50)
         )
         for chunk_id, distance in db.execute(stmt).all():
-            similarity = max(0.0, 1.0 - float(distance))
+            similarity = max(0.0, min(1.0, 1.0 - float(distance))) if distance is not None else 0.0
             if chunk_id not in scores or similarity > scores[chunk_id]:
                 scores[chunk_id] = similarity
     return scores
@@ -75,6 +110,9 @@ def search(
     query_embeddings: list[list[float]],
     top_k: int = 5,
 ) -> list[HybridSearchResult]:
+    if top_k <= 0:
+        return []
+
     keyword_scores = _keyword_scores(db, question_id, keyword_queries)
     vector_scores = _vector_scores(db, question_id, query_embeddings)
 
@@ -83,8 +121,7 @@ def search(
         return []
 
     chunks = {
-        c.id: c
-        for c in db.execute(select(DocumentChunk).where(DocumentChunk.id.in_(chunk_ids))).scalars()
+        c.id: c for c in db.execute(select(DocumentChunk).where(DocumentChunk.id.in_(chunk_ids))).scalars()
     }
     document_ids = {c.document_id for c in chunks.values()}
     documents = {
@@ -113,7 +150,7 @@ def search(
             )
         )
 
-    ranked.sort(key=lambda r: r.hybrid_score, reverse=True)
+    ranked.sort(key=lambda r: (-r.hybrid_score, r.document.url, r.chunk.chunk_index))
 
     deduped: list[HybridSearchResult] = []
     seen_documents: set[uuid.UUID] = set()

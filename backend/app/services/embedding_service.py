@@ -1,15 +1,12 @@
-"""OpenAI text-embedding-3-small, 1536-dim (docs/DB_SCHEMA.md #13,
-docs/FEATURES.md F-12). Always real (is_mock=False) when called from Real
-Mode; Mock Mode continues to use app/services/mock_data_generator instead."""
-import time
+"""Real-mode OpenAI embeddings."""
 
 from openai import APIError, APITimeoutError, OpenAI, RateLimitError
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from app.core.config import get_settings
+from app.models.document_embedding import EMBEDDING_DIMENSION
 from app.services.llm.base import ProviderError
 
-EMBEDDING_DIMENSION = 1536
 _RETRYABLE = (RateLimitError, APITimeoutError, APIError)
 
 
@@ -18,7 +15,9 @@ class EmbeddingService:
         settings = get_settings()
         if not settings.openai_api_key:
             raise ProviderError("openai_embedding", "OPENAI_API_KEY가 설정되지 않았습니다.")
-        self._client = OpenAI(api_key=settings.openai_api_key, timeout=settings.provider_timeout_seconds)
+        self._client = OpenAI(
+            api_key=settings.openai_api_key, max_retries=0, timeout=settings.provider_timeout_seconds
+        )
         self.model_name = settings.openai_embedding_model or "text-embedding-3-small"
         self._batch_size = settings.embedding_batch_size
         self._max_retries = settings.provider_max_retries
@@ -34,7 +33,9 @@ class EmbeddingService:
             reraise=True,
         )
         def _call(batch: list[str]):
-            return self._client.embeddings.create(model=self.model_name, input=batch, dimensions=EMBEDDING_DIMENSION)
+            return self._client.embeddings.create(
+                model=self.model_name, input=batch, dimensions=EMBEDDING_DIMENSION
+            )
 
         vectors: list[list[float]] = []
         for start in range(0, len(texts), self._batch_size):

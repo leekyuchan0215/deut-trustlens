@@ -30,12 +30,8 @@ class DocumentChunk(CreatedAtMixin, Base):
     )
 
     __table_args__ = (
-        UniqueConstraint(
-            "document_id", "chunk_index", name="uq_document_chunks_document_index"
-        ),
-        UniqueConstraint(
-            "document_id", "chunk_hash", name="uq_document_chunks_document_hash"
-        ),
+        UniqueConstraint("document_id", "chunk_index", name="uq_document_chunks_document_index"),
+        UniqueConstraint("document_id", "chunk_hash", name="uq_document_chunks_document_hash"),
         Index("idx_document_chunks_document", "document_id"),
         Index("idx_document_chunks_search_vector", "search_vector", postgresql_using="gin"),
         Index("idx_document_chunks_hash", "chunk_hash"),

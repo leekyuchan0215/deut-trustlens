@@ -1,530 +1,120 @@
-# TrustLens
+# TrustLens · SW QA 포트폴리오
 
-> 여러 AI의 답변을 비교하고 외부 근거로 검증하여,  
-> **신뢰도 점수와 최종 검증 답변을 제공하는 AI 답변 신뢰성 검증 플랫폼**
+[![Backend QA CI](https://github.com/leekyuchan0215/deut-trustlens/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/leekyuchan0215/deut-trustlens/actions/workflows/backend-ci.yml?query=branch%3Amain)
 
----
+TrustLens는 GPT·Claude·Gemini 답변을 주장 단위로 나눠 독립 계산과 문서 근거로 검증하는 해커톤 팀 프로젝트입니다. 대회 이후에는 **잘못된 주장이 어떤 조건에서 검증을 통과하는지**에 초점을 맞춰 백엔드 테스트를 확대했습니다.
 
-## 프로젝트 소개
+[테스트 결과](docs/qa/test-summary-report.md) · [결함 5건](docs/qa/defect-report.md) · [요구사항 추적표](docs/qa/rtm.md) · [로컬 테스트](#qa-실행)
 
-생성형 AI는 빠르고 편리하지만, 사실과 다른 내용을 자신 있게 답하는 **환각(Hallucination)** 문제가 존재합니다.
-
-사용자는 중요한 정보를 확인하기 위해 다음과 같은 과정을 반복하기도 합니다.
-
-```text
-ChatGPT에 질문
-→ Gemini에 다시 질문
-→ Claude와 비교
-→ 검색을 통해 사실 확인
-```
-
-TrustLens는 이 과정을 하나의 서비스 안에서 자동으로 수행합니다.
-
-```text
-사용자 질문
-→ GPT, Claude, Gemini가 각각 답변
-→ 답변 속 주요 주장 추출
-→ 검색과 계산을 통해 사실 확인
-→ AI 답변 간 일치·충돌 분석
-→ 신뢰도 점수 계산
-→ 검증된 최종 답변 제공
-```
-
----
-
-## 핵심 기능
-
-### 다중 AI 답변 비교
-
-GPT, Claude, Gemini가 서로의 답변을 보지 않고 독립적으로 답변합니다.
-
-한 AI의 답변만 사용하는 것이 아니라 여러 AI의 공통점과 차이점을 비교합니다.
-
----
-
-### Claim 단위 검증
-
-긴 답변 전체를 한 번에 평가하지 않고, 검증 가능한 작은 주장인 `Claim`으로 나눕니다.
-
-예시:
-
-```text
-AI 답변:
-RAG는 외부 문서를 검색하기 때문에 최신 정보를 반영하기 쉽다.
-
-Claim:
-C1. RAG는 외부 문서를 검색한다.
-C2. RAG는 최신 정보를 반영하기 쉽다.
-```
-
-각 Claim마다 실제 근거를 찾아 개별적으로 검증합니다.
-
----
-
-### 외부 근거 검색
-
-Tavily Search를 이용해 다음과 같은 자료를 검색합니다.
-
-- 공식 문서
-- 정부 자료
-- 논문 및 학술 자료
-- 기술 문서
-- 뉴스
-- 웹페이지
-
-검색 결과의 개수보다 **출처의 신뢰도와 Claim을 직접 뒷받침하는지**를 중요하게 평가합니다.
-
----
-
-### 계산·공식 직접 검증
-
-검색이 필요하지 않은 문제는 시스템이 직접 계산합니다.
-
-지원 대상 예시:
-
-- 사칙연산
-- 진법 변환
-- 논리 연산
-- 단위 변환
-- 공식 적용
-
-예를 들어 AI가 `1010₂ = 10`이라고 답한 경우, 시스템이 진법 변환을 직접 수행한 뒤 결과를 비교합니다.
-
----
-
-### 설명 가능한 Trust Score
-
-최종 점수만 보여주는 것이 아니라 다음 정보도 함께 제공합니다.
-
-- 어떤 근거가 사용되었는지
-- 어떤 Claim이 검증되었는지
-- 어떤 내용의 근거가 부족한지
-- AI 답변 간 실제 모순이 있는지
-- 점수가 높거나 낮은 이유
-- 주의가 필요한 내용
-
----
-
-## 전체 동작 흐름
-
-```text
-1. 사용자가 질문 입력
-
-2. AI가 질문을 더 명확하게 개선
-
-3. GPT, Claude, Gemini가 독립적으로 답변
-
-4. 각 답변에서 검증 가능한 Claim 추출
-
-5. 비슷한 Claim을 하나로 통합
-
-6. 계산 가능한 내용은 직접 검증
-
-7. 검색이 필요한 내용은 외부 자료 검색
-
-8. Claim과 가장 관련 있는 근거 선택
-
-9. 근거가 Claim을 지지하는지 판정
-
-10. AI 답변 간 합의와 모순 분석
-
-11. 위험 요소 분석
-
-12. Trust Score 계산
-
-13. 검증된 내용으로 최종 답변 생성
-```
-
----
-
-## 검색 및 근거 선택 과정
-
-TrustLens는 단순히 웹 검색 결과를 가져오는 데서 끝나지 않습니다.
-
-검색한 문서 중에서 각 Claim과 가장 관련 있는 부분을 다시 찾아 검증에 사용합니다.
-
-### 1. AI 답변에서 Claim 추출
-
-AI의 긴 답변을 검증 가능한 짧은 주장으로 나눕니다.
-
-```text
-C1. RAG는 외부 정보를 검색한다.
-C2. RAG는 최신 정보 반영에 유리하다.
-```
-
-### 2. Claim별 검색어 생성
-
-각 Claim을 확인하기 위한 검색어를 생성합니다.
-
-```text
-RAG external information retrieval official documentation
-RAG latest information advantages
-```
-
-### 3. Tavily로 인터넷 검색
-
-생성한 검색어를 이용해 관련 웹 문서를 찾습니다.
-
-### 4. 검색 문서를 DB에 저장
-
-검색된 문서의 다음 정보를 저장합니다.
-
-```text
-제목
-URL
-출처
-본문
-게시 날짜
-검색어
-```
-
-### 5. 문서를 작은 Chunk로 분리
-
-긴 문서를 짧은 문단 단위로 나눕니다.
-
-```text
-문서 전체
-├── Chunk 1: RAG 정의
-├── Chunk 2: 외부 검색 방식
-├── Chunk 3: 최신 정보 활용
-└── Chunk 4: 한계점
-```
-
-### 6. Chunk를 Embedding으로 변환
-
-각 문단의 의미를 숫자 Vector로 변환합니다.
-
-이 Vector는 PostgreSQL의 `pgvector`에 저장됩니다.
-
-### 7. Keyword Search 실행
-
-Claim과 문서에 같은 단어나 핵심 용어가 포함되어 있는지 확인합니다.
-
-```text
-RAG
-외부 검색
-최신 정보
-```
-
-### 8. Vector Search 실행
-
-사용된 단어가 달라도 문장의 의미가 비슷한지 확인합니다.
-
-```text
-Claim:
-최신 정보를 반영한다.
-
-문서:
-새로운 외부 자료를 답변에 활용할 수 있다.
-```
-
-두 문장은 표현이 다르지만 의미가 비슷하므로 관련 문서로 찾을 수 있습니다.
-
-### 9. Hybrid Score 계산
-
-Keyword Search와 Vector Search 결과를 결합합니다.
-
-```text
-Hybrid Score =
-0.6 × Keyword Score
-+ 0.4 × Vector Score
-```
-
-- Keyword Search: 정확한 용어 검색에 강함
-- Vector Search: 표현이 다른 비슷한 의미 검색에 강함
-
-### 10. 관련도가 높은 근거 3~5개 선택
-
-각 Claim과 가장 관련성이 높은 문서 조각을 Evidence로 선택합니다.
-
-### 11. 근거가 Claim을 지지하는지 검증
-
-선택된 근거와 Claim을 비교하여 다음 상태로 분류합니다.
-
-| 상태 | 의미 |
+| QA 지표 | 결과 |
 |---|---|
-| `Verified` | 근거가 Claim을 직접 뒷받침함 |
-| `Weak Evidence` | 관련 근거는 있지만 직접적인 확인이 부족함 |
-| `Unsupported` | 확인할 수 있는 근거를 찾지 못함 |
-| `Contradicted` | 근거가 Claim과 반대됨 |
+| pytest 실행 항목 | 8개 → 78개 → **170개** · 최종 170 passed / 0 failed, 경고 2건 |
+| 제품 결함 | 5건 발견·수정 및 회귀 확인 |
+| 핵심 3개 모듈 구문·분기 커버리지 | 68% → **99.24%** · 약 31%p 개선 |
+| 모듈별 최종 커버리지 | Deterministic Verification 99% · Hybrid Search 100% · Trust Score Calculator 100% |
+| GitHub Actions | pytest 실행 및 선택 모듈 합산 95% 기준 검사 |
 
----
+## 검증 방식과 시스템 구조
 
-## AI 답변 비교 방식
+모델 간 답변이 일치해도 같은 계산 오류를 포함할 수 있습니다. 예를 들어 9007199254740992와 9007199254740993은 서로 다른 정수지만 기존 부동소수점 비교에서는 같은 값으로 처리됐습니다. [BUG-002](docs/qa/defect-report.md)의 회귀 테스트는 독립 계산과 AI 주장이 이처럼 다르면 반박으로 판정하는지 확인합니다.
 
-TrustLens는 단순한 문장 일치 여부가 아니라 **핵심 의미가 같은지**를 비교합니다.
-
-예를 들어 다음 세 답변은 표현은 다르지만 같은 의미로 판단합니다.
-
-```text
-GPT:
-RAG는 최신 정보를 반영하기 쉽다.
-
-Claude:
-외부 문서를 검색하기 때문에 새로운 자료를 활용할 수 있다.
-
-Gemini:
-필요한 정보를 검색해서 답변에 반영할 수 있다.
+```mermaid
+flowchart LR
+  UI[질문 입력 · 결과 조회] --> API[FastAPI]
+  API --> A[모델별 답변과 주장 통합]
+  A --> D[계산 · 논리 · 단위 검증]
+  A --> H[키워드 · 벡터 검색과 근거 판정]
+  D --> R[교차 검토와 위험 분석]
+  H --> R
+  R --> S[점수 · 최종 답변 저장]
+  S --> UI
 ```
 
-반면 다음과 같이 핵심 내용이 반대인 경우 실제 모순으로 판단합니다.
+- **검색**은 키워드 60%와 벡터 유사도 40%를 합산하고 문서별 최상위 청크를 선택합니다.
+- **Trust Score 2.0**은 근거 지지도 85%와 출처 품질 15%를 합산하고 모순·위험을 감점합니다. 지지·반박 판정이 전혀 없으면 평가 불가입니다. 평가 대상은 전체 추출 주장입니다.
+- **기술 스택**은 Next.js 16·React 19·TypeScript·Tailwind CSS, Python 3.12·FastAPI·SQLAlchemy, SQLite 또는 PostgreSQL·pgvector입니다. QA에는 pytest, pytest-cov, coverage.py, GitHub Actions를 사용합니다.
 
-```text
-GPT:
-RAG는 모델을 다시 학습하지 않아도 된다.
+[구조와 검색](docs/architecture.md) · [API](docs/api.md) · [점수 산식](docs/trust-score.md) · [개발 환경](docs/development.md) · [대회 이후 개선 이력](docs/refactoring-report.md#phase-2)
 
-Gemini:
-RAG를 사용하려면 반드시 모델을 다시 학습해야 한다.
-```
+## 서비스 화면과 작업 범위
 
-한 모델이 추가 설명을 했거나 다른 모델이 일부 내용을 언급하지 않은 것은 모순으로 처리하지 않습니다.
+[해커톤 팀 기록](docs/archive/team-tasks.md)은 네 명의 분담을 설명합니다. 아래 이미지는 대회 당시 화면으로 현재 Demo의 예시와 점수 표시가 다릅니다. 이후 코드와 테스트 작성에 AI 도구를 활용했고 프로젝트 소유자는 테스트를 실행하고 실패 결과·커버리지·CI 기록을 확인했습니다. 팀 구현을 개인 단독 성과로 집계하지 않았습니다.
 
----
-
-## Trust Score 계산
-
-최종 점수는 AI가 임의로 결정하지 않습니다.
-
-Backend에서 정해진 기준에 따라 계산합니다.
-
-```text
-Base Score =
-0.40 × Evidence Support
-+ 0.20 × Source Quality
-+ 0.15 × Consensus
-+ 0.15 × Logic
-+ 0.10 × Freshness
-```
-
-```text
-Final Score =
-Base Score
-- Contradiction Penalty
-- Risk Penalty
-```
-
-### 평가 항목
-
-| 항목 | 비중 | 평가 내용 |
-|---|---:|---|
-| 근거 지지도 | 40% | 실제 근거가 Claim을 얼마나 직접적으로 뒷받침하는지 |
-| 출처 품질 | 20% | 공식 문서, 논문, 뉴스 등 출처의 신뢰도 |
-| AI 합의도 | 15% | 여러 AI의 핵심 답변이 얼마나 일치하는지 |
-| 논리적 일관성 | 15% | 답변 내부에 실제 모순이나 잘못된 추론이 있는지 |
-| 최신성 | 10% | 정보가 현재도 유효한지 |
-
-### 점수 계산 원칙
-
-- 추가 설명의 차이는 논리적 불일치가 아닙니다.
-- 한 AI의 단순 미언급은 반대 의견이 아닙니다.
-- 검색 결과의 개수가 많다고 점수가 높아지지 않습니다.
-- 공식 출처 하나가 Claim을 직접 확인하면 높은 점수를 받을 수 있습니다.
-- 계산 문제는 독립 검증에 성공하면 높은 신뢰도를 받을 수 있습니다.
-- 같은 모순이나 위험 요소를 여러 항목에서 중복 감점하지 않습니다.
-
----
-
-## 결과 화면
-
-TrustLens는 최종 답변과 함께 검증 과정을 확인할 수 있는 상세 결과를 제공합니다.
-
-### 종합 요약
-
-- 최종 Trust Score
-- 검증된 최종 답변
-- 점수 산정 이유
-- 주요 주의사항
-- 사용된 출처
-
-### AI 답변 비교
-
-- GPT 원본 답변
-- Claude 원본 답변
-- Gemini 원본 답변
-- 공통적으로 일치한 내용
-- 실제로 충돌한 내용
-- 모델별 추가 설명
-
-### Claim 검증
-
-- Claim ID
-- Claim 내용
-- AI 합의도
-- 검증 상태
-- 연결된 Evidence
-- 위험 요소
-
-### Evidence
-
-- 출처 제목
-- 출처 유형
-- 근거 문장
-- 검색 날짜
-- 관련도
-- 원문 링크
-
-### 위험 분석
-
-- 환각 가능성
-- 낮은 출처 신뢰도
-- 오래된 정보
-- AI 답변 간 모순
-
-### 검증 기록
-
-이전에 분석한 질문과 결과를 다시 조회하고 재분석할 수 있습니다.
-
----
-
-## 주요 화면
-
-### 질문 입력
-
-![질문 입력 화면](assets/UI/01-home.png)
-
-### 질문 개선
-
-![질문 개선 화면](assets/UI/02-prompt_refinement.png)
-
-### 분석 진행
-
-![분석 진행 화면](assets/UI/03-loading.png)
-
-### 결과 요약
-
-![결과 요약 화면](assets/UI/04-result_summary.png)
-
-### 검증 기록
-
-![검증 기록 화면](assets/UI/06-history.png)
-
----
-
-## 시스템 구성
-
-```text
-사용자
-↓
-Frontend
-↓
-Backend Server
-├── GPT
-├── Claude
-├── Gemini
-├── Tavily Search
-└── Embedding
-↓
-PostgreSQL + pgvector
-↓
-검증 결과 및 최종 답변
-```
-
----
-
-## 기술 스택
-
-### Frontend
-
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-
-### Backend
-
-- FastAPI
-- Python
-- SQLAlchemy
-- Pydantic
-- Alembic
-
-### Database
-
-- PostgreSQL
-- pgvector
-- PostgreSQL Full Text Search
-
-### External Services
-
-- OpenAI
-- Claude
-- Gemini
-- Tavily
-- OpenAI Embedding
-
----
-
-## 프로젝트 구조
-
-```text
-TrustLens/
-├── frontend/          # 사용자 화면
-├── backend/           # API 및 검증 파이프라인
-├── assets/UI/         # UI 설계 이미지
-├── docs/              # 기획 및 기술 문서
-├── README.md
-└── CLAUDE.md
-```
-
-상세한 API, DB, 점수 계산 및 프롬프트 구조는 `docs` 폴더에서 확인할 수 있습니다.
-
----
-
-## 프로젝트의 차별점
-
-기존 AI 서비스는 일반적으로 한 모델이 검색하고 답변을 생성합니다.
-
-TrustLens는 다음과 같은 차이가 있습니다.
-
-| 일반 AI 서비스 | TrustLens |
+| 질문 입력 | 결과 요약 |
 |---|---|
-| 하나의 AI 답변 중심 | GPT, Claude, Gemini 답변 비교 |
-| 검색 결과를 참고해 답변 생성 | Claim마다 근거를 연결해 검증 |
-| 답변 전체를 한 번에 제공 | Claim별 검증 상태 제공 |
-| 신뢰 여부를 사용자가 직접 판단 | Trust Score와 산정 이유 제공 |
-| AI 합의만으로 판단할 가능성 | 검색·계산·출처 품질을 함께 반영 |
-| 최종 답변만 제공 | 원본 답변, 근거, 위험 요소까지 제공 |
+| ![대회 당시 입력](assets/UI/01-home.png) | ![대회 당시 결과](assets/UI/04-result_summary.png) |
 
----
+## QA 전략과 산출물
 
-## 활용 대상
+초기 실패 2건은 Demo 입력 제한과 SQLite 환경에 맞지 않는 테스트 조건으로 분류했습니다. 이후 경계값·예외·판정 조합을 확장해 78건 중 5건에서 제품 결함을 재현했습니다. 수정 후 78건을 모두 통과했고, 커버리지에서 확인한 미실행 경로를 중심으로 92건을 추가했습니다.
 
-- AI 답변을 과제와 학습에 활용하는 학생
-- 여러 자료를 비교해야 하는 직장인
-- 기술 정보를 조사하는 개발자
-- 최신 정보의 근거를 확인하고 싶은 사용자
-- 중요한 판단 전에 AI 답변을 검증하고 싶은 사용자
+| 문서 | 확인할 내용 |
+|---|---|
+| [테스트 계획](docs/qa/test-plan.md) | 수행 후 재구성한 위험 순서, 환경과 완료 기준 |
+| [테스트 케이스](docs/qa/test-cases.md) | 73개 함수에서 수집된 170건의 입력·기대 결과와 코드 위치 |
+| [요구사항 추적표](docs/qa/rtm.md) | [요구사항 25개](docs/requirements.md) 중 부분 검증 15개, 미검증 10개 |
+| [결함 보고서](docs/qa/defect-report.md) | 재현 조건부터 수정 코드와 회귀 함수까지 |
+| [테스트 결과 보고서](docs/qa/test-summary-report.md) | 단계별 실측, CI와 로컬 결과, 미실행 분기와 경고 |
 
----
+### GitHub Actions CI
 
-## 한계 및 향후 개선
+[Backend QA CI](.github/workflows/backend-ci.yml)는 `main`과 `refactor/evidence-demo`로의 push 및 `main` 대상 pull request에서 실행됩니다. Ubuntu와 Python 3.12에서 Demo 전용 SQLite를 사용합니다. [실행 목록](https://github.com/leekyuchan0215/deut-trustlens/actions/workflows/backend-ci.yml)에서 실행별 HTML 커버리지와 JUnit XML 아티팩트를 보관 기간 30일 이내에 확인할 수 있습니다. 배지는 현재 작업 브랜치 `refactor/evidence-demo` 기준입니다.
 
-Trust Score는 절대적인 정답 판정이 아니라 사용자의 판단을 돕는 보조 지표입니다.
+## 키 없이 실행하기
 
-현재 시스템의 주요 한계는 다음과 같습니다.
+Python 3.12와 Node.js 24, npm을 준비하세요. Windows PowerShell에서 **저장소 루트 기준**으로 두 터미널을 엽니다. 기본 설정은 SQLite Demo이며 `.env` 파일과 Docker가 필요 없습니다. 패키지 설치에는 네트워크가 필요합니다.
 
-- 검색 결과 자체가 부정확할 수 있음
-- 공식 자료가 검색되지 않을 수 있음
-- 여러 AI가 동시에 같은 오류를 낼 수 있음
-- 외부 API 사용으로 처리 시간과 비용이 증가함
-- 의료·법률과 같은 전문 분야에는 추가 검증이 필요함
+**1. 백엔드**
 
-향후에는 다음 기능을 확장할 수 있습니다.
-
-- 분야별 전문 출처 우선 검색
-- 전문가 검증 데이터셋 기반 평가
-- 문서·PDF 업로드 검증
-- 팀 단위 검증 결과 공유
-- 비용과 처리 시간을 고려한 자동 검증 단계 선택
-- Trust Score와 실제 정답률의 상관관계 평가
-
----
-
-## 프로젝트 요약
-
-```text
-여러 AI에게 질문하고,
-각 답변의 주장을 검색과 계산으로 확인한 뒤,
-믿을 수 있는 내용만 정리하여
-신뢰도 점수와 함께 제공하는 플랫폼
+```powershell
+Set-Location backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+**2. 프론트엔드**
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+[홈](http://localhost:3000)에서 예시 질문을 선택하고 원문 또는 개선안을 확정하세요. [API 상태](http://127.0.0.1:8000/api/v1/health)와 [API 명세](http://127.0.0.1:8000/docs)도 확인할 수 있습니다. 종료는 각 터미널에서 Ctrl+C를 누릅니다. 재실행 시 각 폴더에서 마지막 명령만 실행합니다.
+
+| Demo 질문 | 표시되는 기능 |
+|---|---|
+| 25 × 4는 얼마야? | 주장 통합과 독립 계산 |
+| 12 + 8은 얼마인가요? | 답변 간 모순과 위험 |
+| Python의 len 함수는 무엇을 반환하나요? | 키워드·벡터 결합 검색과 근거 판정 |
+| 달빛 도서관의 이용 시간은? | 근거 부족과 평가 불가 |
+
+## QA 실행
+
+별도 PowerShell에서 저장소 루트부터 시작합니다. 위에서 만든 backend 가상환경을 사용합니다. 환경변수는 해당 터미널에만 적용하며 매번 임시 폴더에 새 SQLite 파일을 지정합니다.
+
+```powershell
+Set-Location backend
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install -r requirements-dev.txt
+$env:APP_ENV = "test"
+$env:USE_MOCK = "true"
+$qa = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+$env:DATABASE_URL = "sqlite:///" + $qa.FullName.Replace('\', '/') + "/qa.sqlite3"
+$env:COVERAGE_FILE = Join-Path $qa.FullName ".coverage"
+& $python -m pytest --collect-only -q -p no:cacheprovider
+& $python -m pytest -v -p no:cacheprovider `
+  --cov=app.services.deterministic_verification `
+  --cov=app.services.hybrid_search `
+  --cov=app.services.trust_score_calculator `
+  --cov-branch --cov-fail-under=95 --cov-report=term-missing
+```
+
+## 검증 한계와 개선 방향
+
+Demo는 위 예시와 개선안을 지원하며 응답·검색 자료·의미 판정은 샘플, 임베딩은 토큰 해시를 사용합니다. 실제 외부 AI API, PostgreSQL·pgvector 통합과 웹 E2E는 검증하지 않았습니다. 향후 실제 검색 순위와 장애 복구를 통합 검증하고 API 테스트 간 공유 DB 의존성을 줄일 필요가 있습니다.
+
+커버리지는 선택한 세 모듈에 한정됩니다. 점수 가중치와 등급은 프로젝트 설계값이며 최종 답변의 정확도나 사실일 확률을 나타내지 않습니다. 결과 화면에서 전체 주장과 최종 답변에 채택한 주장을 구별하는 안내가 필요합니다.
+
+로컬 단일 서버용으로 인증과 사용자별 기록 분리가 없습니다. 민감한 질문 입력과 외부 공개를 피하세요.

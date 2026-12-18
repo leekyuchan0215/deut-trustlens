@@ -28,12 +28,8 @@ class DeterministicCheck(CreatedAtMixin, Base):
     verification_status: Mapped[str] = mapped_column(String(30), nullable=False)
     verification_confidence: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
     verification_reason: Mapped[str] = mapped_column(Text, nullable=False)
-    execution_detail: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
-    limitations: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
+    execution_detail: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    limitations: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
 
     __table_args__ = (
         CheckConstraint(

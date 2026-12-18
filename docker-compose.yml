@@ -1,13 +1,12 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: trustlens-postgres
     environment:
       POSTGRES_DB: trustlens
       POSTGRES_USER: trustlens
       POSTGRES_PASSWORD: trustlens
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - trustlens-postgres-data:/var/lib/postgresql/data
       - ./backend/scripts/init_extensions.sql:/docker-entrypoint-initdb.d/init_extensions.sql
@@ -16,6 +15,30 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      USE_MOCK: "true"
+      DATABASE_URL: postgresql+psycopg://trustlens:trustlens@postgres:5432/trustlens
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
 
 volumes:
   trustlens-postgres-data:

@@ -7,8 +7,8 @@ from app.utils.enums import ANSWER_PURPOSE_VALUES
 
 class AnalyzeRequest(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
-    original_question: str
-    refined_question: str | None = None
+    original_question: str = Field(max_length=2000)
+    refined_question: str | None = Field(default=None, max_length=2000)
     answer_purpose: str
 
     @field_validator("question", "original_question")
@@ -16,14 +16,14 @@ class AnalyzeRequest(BaseModel):
     def not_blank(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("value must not be blank")
-        return value
+        return value.strip()
 
     @field_validator("answer_purpose")
     @classmethod
     def answer_purpose_valid(cls, value: str) -> str:
         if value not in ANSWER_PURPOSE_VALUES:
             raise ValueError(f"answer_purpose must be one of {ANSWER_PURPOSE_VALUES}")
-        return value
+        return value.strip()
 
 
 class AnalyzeResponse(BaseModel):
@@ -44,7 +44,7 @@ class ReanalyzeRequest(BaseModel):
     def answer_purpose_valid(cls, value: str | None) -> str | None:
         if value is not None and value not in ANSWER_PURPOSE_VALUES:
             raise ValueError(f"answer_purpose must be one of {ANSWER_PURPOSE_VALUES}")
-        return value
+        return value.strip()
 
 
 class ReanalyzeResponse(BaseModel):

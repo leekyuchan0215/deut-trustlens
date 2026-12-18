@@ -163,7 +163,7 @@ class TrustScoreBreakdown(BaseModel):
     base_score: float
     contradiction_penalty: float
     risk_penalty: float
-    total_score: float
+    total_score: float | None
     grade: str
     score_reasons: dict[str, ScoreReasonDetail]
     strengths: list[str] = []

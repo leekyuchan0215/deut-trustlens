@@ -1,3 +1,7 @@
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models import Question
 import uuid
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, text
@@ -23,28 +27,18 @@ class Claim(TimestampMixin, Base):
     claim_type: Mapped[str] = mapped_column(String(40), nullable=False)
     importance: Mapped[str] = mapped_column(String(20), nullable=False)
     verification_basis: Mapped[str] = mapped_column(String(40), nullable=False)
-    source_models: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
+    source_models: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
     consensus_score: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
     consensus_level: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    verification_status: Mapped[str] = mapped_column(
-        String(30), nullable=False, server_default="pending"
-    )
+    verification_status: Mapped[str] = mapped_column(String(30), nullable=False, server_default="pending")
     verification_confidence: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
     verification_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     verification_mode: Mapped[str | None] = mapped_column(String(30), nullable=True)
     direct_evidence_strength: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
     cross_source_agreement: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
-    positive_factors: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
-    deductions: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
-    limitations: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
+    positive_factors: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    deductions: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    limitations: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
 
     question: Mapped["Question"] = relationship(back_populates="claims")
 

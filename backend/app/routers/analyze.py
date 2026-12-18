@@ -1,12 +1,12 @@
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 
-from app.agents.question_agent import analyze_question as analyze_question_llm
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import Question
 from app.schemas.analyze import AnalyzeRequest, AnalyzeResponse
-from app.services import mock_pipeline, real_pipeline
+from app.services import pipeline
+from app.services.admission import enqueue
 from app.services.question_analysis import classify_question, extract_keywords
 
 router = APIRouter(tags=["analyze"])
@@ -21,14 +21,8 @@ def create_analysis(
     settings = get_settings()
     use_mock = settings.use_mock
 
-    if use_mock:
-        question_type, verification_basis = classify_question(payload.question)
-        keywords = extract_keywords(payload.question)
-    else:
-        analysis, _mode = analyze_question_llm(payload.question, payload.answer_purpose)
-        question_type = analysis.question_type
-        verification_basis = analysis.verification_basis
-        keywords = analysis.suggested_keywords
+    question_type, verification_basis = classify_question(payload.question)
+    keywords = extract_keywords(payload.question)
 
     question = Question(
         original_question=payload.original_question,
@@ -46,11 +40,8 @@ def create_analysis(
         stage_details=[],
         execution_mode="mock" if use_mock else "real",
     )
-    db.add(question)
-    db.commit()
-    db.refresh(question)
+    enqueue(db, question)
 
-    pipeline = mock_pipeline if use_mock else real_pipeline
     background_tasks.add_task(pipeline.run_pipeline, str(question.id))
 
     return AnalyzeResponse(

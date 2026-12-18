@@ -1,8 +1,4 @@
-"""System prompt templates, transcribed from docs/PROMPTS.md.
-
-Every prompt here mirrors the corresponding section of docs/PROMPTS.md
-verbatim in intent. Do not add rules that are not in that document.
-"""
+"""System and user prompt templates for the analysis agents."""
 
 COMMON_PRINCIPLES = """모든 Agent와 Judge는 다음을 지킨다.
 - 사용자 언어로 답한다.
@@ -40,11 +36,7 @@ QUESTION_ANALYSIS_SYSTEM = f"""너는 TrustLens의 질문 분석 및 개선 Agen
 
 
 def question_analysis_prompt(question: str, answer_purpose: str, current_date: str) -> str:
-    return (
-        f"Original Question: {question}\n"
-        f"Answer Purpose: {answer_purpose}\n"
-        f"Current Date: {current_date}\n"
-    )
+    return f"Original Question: {question}\nAnswer Purpose: {answer_purpose}\nCurrent Date: {current_date}\n"
 
 
 ANSWER_PURPOSE_HINTS = {
@@ -260,7 +252,12 @@ CROSS_REVIEW_SYSTEM = """너는 Cross Review Judge다. Multi-round Debate는 사
 
 
 def cross_review_prompt(
-    question: str, gpt_response: str, claude_response: str, gemini_response: str, claims: str, verification_results: str
+    question: str,
+    gpt_response: str,
+    claude_response: str,
+    gemini_response: str,
+    claims: str,
+    verification_results: str,
 ) -> str:
     return (
         f"질문: {question}\n"
@@ -290,9 +287,7 @@ RISK_ANALYSIS_SYSTEM = """너는 Risk Analysis Judge다.
 
 
 def risk_analysis_prompt(claims: str, verification_results: str, evidences: str, cross_review: str) -> str:
-    return (
-        f"Claims: {claims}\nVerification: {verification_results}\nEvidence: {evidences}\nCross Review: {cross_review}\n"
-    )
+    return f"Claims: {claims}\nVerification: {verification_results}\nEvidence: {evidences}\nCross Review: {cross_review}\n"
 
 
 FINAL_ANSWER_SYSTEM = """너는 Final Answer Judge다.

@@ -13,9 +13,9 @@ from app.models import (
 )
 from app.schemas.common import (
     AIResponseObject,
+    CitationObject,
     ClaimObject,
     ClaimSummary,
-    CitationObject,
     CrossReviewObject,
     DeterministicCheckObject,
     EvidenceObject,
@@ -63,7 +63,7 @@ def _trust_score_breakdown(trust_score: TrustScore) -> TrustScoreBreakdown:
         base_score=float(trust_score.base_score),
         contradiction_penalty=float(trust_score.contradiction_penalty),
         risk_penalty=float(trust_score.risk_penalty),
-        total_score=float(trust_score.total_score),
+        total_score=float(trust_score.total_score) if trust_score.grade != "평가 불가" else None,
         grade=trust_score.grade,
         score_reasons=trust_score.score_reasons,
         strengths=trust_score.strengths,
@@ -76,15 +76,12 @@ def _trust_score_breakdown(trust_score: TrustScore) -> TrustScoreBreakdown:
 def build_result_summary(db: Session, question: Question) -> ResultSummaryResponse:
     ai_responses = db.execute(select(AIResponse).where(AIResponse.question_id == question.id)).scalars().all()
     claims = db.execute(select(Claim).where(Claim.question_id == question.id)).scalars().all()
-    trust_score = db.execute(
-        select(TrustScore).where(TrustScore.question_id == question.id)
-    ).scalar_one()
-    final_result = db.execute(
-        select(FinalResult).where(FinalResult.question_id == question.id)
-    ).scalar_one()
+    trust_score = db.execute(select(TrustScore).where(TrustScore.question_id == question.id)).scalar_one()
+    final_result = db.execute(select(FinalResult).where(FinalResult.question_id == question.id)).scalar_one()
 
     return ResultSummaryResponse(
         question_id=str(question.id),
+        execution_mode=question.execution_mode,
         status=question.status,
         original_question=question.original_question,
         refined_question=question.refined_question,
@@ -92,7 +89,7 @@ def build_result_summary(db: Session, question: Question) -> ResultSummaryRespon
         answer_purpose=question.answer_purpose,
         question_type=question.question_type,
         verification_basis=question.verification_basis,
-        trust_score=float(trust_score.total_score),
+        trust_score=float(trust_score.total_score) if trust_score.grade != "평가 불가" else None,
         grade=trust_score.grade,
         summary=final_result.summary,
         final_answer=final_result.final_answer,
@@ -110,17 +107,15 @@ def build_result_summary(db: Session, question: Question) -> ResultSummaryRespon
 def build_result_detail(db: Session, question: Question) -> ResultDetailResponse:
     ai_responses = db.execute(select(AIResponse).where(AIResponse.question_id == question.id)).scalars().all()
     claims = db.execute(select(Claim).where(Claim.question_id == question.id)).scalars().all()
-    deterministic_checks = db.execute(
-        select(DeterministicCheck).where(DeterministicCheck.question_id == question.id)
-    ).scalars().all()
+    deterministic_checks = (
+        db.execute(select(DeterministicCheck).where(DeterministicCheck.question_id == question.id))
+        .scalars()
+        .all()
+    )
     evidences = db.execute(select(Evidence).where(Evidence.question_id == question.id)).scalars().all()
     risks = db.execute(select(Risk).where(Risk.question_id == question.id)).scalars().all()
-    trust_score = db.execute(
-        select(TrustScore).where(TrustScore.question_id == question.id)
-    ).scalar_one()
-    final_result = db.execute(
-        select(FinalResult).where(FinalResult.question_id == question.id)
-    ).scalar_one()
+    trust_score = db.execute(select(TrustScore).where(TrustScore.question_id == question.id)).scalar_one()
+    final_result = db.execute(select(FinalResult).where(FinalResult.question_id == question.id)).scalar_one()
 
     evidence_count_by_claim: dict = {}
     evidence_ids_by_claim: dict = {}
@@ -146,11 +141,17 @@ def build_result_detail(db: Session, question: Question) -> ResultDetailResponse
             consensus_score=float(c.consensus_score) if c.consensus_score is not None else None,
             consensus_level=c.consensus_level,
             verification_status=c.verification_status,
-            verification_confidence=float(c.verification_confidence) if c.verification_confidence is not None else None,
+            verification_confidence=float(c.verification_confidence)
+            if c.verification_confidence is not None
+            else None,
             verification_reason=c.verification_reason,
             verification_mode=c.verification_mode,
-            direct_evidence_strength=float(c.direct_evidence_strength) if c.direct_evidence_strength is not None else None,
-            cross_source_agreement=float(c.cross_source_agreement) if c.cross_source_agreement is not None else None,
+            direct_evidence_strength=float(c.direct_evidence_strength)
+            if c.direct_evidence_strength is not None
+            else None,
+            cross_source_agreement=float(c.cross_source_agreement)
+            if c.cross_source_agreement is not None
+            else None,
             risk_level=risk_level_by_claim.get(c.id),
             evidence_count=evidence_count_by_claim.get(c.id, 0),
             evidence_ids=evidence_ids_by_claim.get(c.id, []),
@@ -163,6 +164,7 @@ def build_result_detail(db: Session, question: Question) -> ResultDetailResponse
 
     return ResultDetailResponse(
         question_id=str(question.id),
+        execution_mode=question.execution_mode,
         status=question.status,
         original_question=question.original_question,
         refined_question=question.refined_question,

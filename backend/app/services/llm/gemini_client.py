@@ -31,13 +31,12 @@ class GeminiClient:
             self._openrouter = OpenRouterClient(model_name=model_name)
             self.model_name = self._openrouter.model_name
         else:
-            raise ProviderError(
-                "gemini", "GEMINI_API_KEY 또는 OPENROUTER_API_KEY가 설정되지 않았습니다."
-            )
+            raise ProviderError("gemini", "GEMINI_API_KEY 또는 OPENROUTER_API_KEY가 설정되지 않았습니다.")
 
     def chat(self, system_prompt: str, user_prompt: str, max_tokens: int = 2000) -> LLMCallResult:
         if self._mode == "google":
             return self._chat_google(system_prompt, user_prompt, max_tokens)
+        self._openrouter.model_name = self.model_name
         return self._openrouter.chat(system_prompt, user_prompt, max_tokens)
 
     def _chat_google(self, system_prompt: str, user_prompt: str, max_tokens: int) -> LLMCallResult:
@@ -55,9 +54,7 @@ class GeminiClient:
                     system_instruction=system_prompt,
                     max_output_tokens=max_tokens,
                     temperature=0.2,
-                    http_options=genai_types.HttpOptions(
-                        timeout=int(self._timeout_seconds * 1000)
-                    ),
+                    http_options=genai_types.HttpOptions(timeout=int(self._timeout_seconds * 1000)),
                 ),
             )
 

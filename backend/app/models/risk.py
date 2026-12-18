@@ -1,6 +1,16 @@
 import uuid
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -24,20 +34,15 @@ class Risk(CreatedAtMixin, Base):
     risk_type: Mapped[str] = mapped_column(String(40), nullable=False)
     risk_level: Mapped[str] = mapped_column(String(20), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    affects_core_answer: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default="false"
-    )
-    resolved_by_evidence: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default="false"
-    )
+    affects_core_answer: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    resolved_by_evidence: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     penalty: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
     detected_by: Mapped[str] = mapped_column(String(50), nullable=False)
 
     __table_args__ = (
         UniqueConstraint("question_id", "risk_key", name="uq_risks_question_key"),
         CheckConstraint(
-            "risk_type IN ('hallucination','source_credibility',"
-            "'outdated_information','contradiction')",
+            "risk_type IN ('hallucination','source_credibility','outdated_information','contradiction')",
             name="ck_risks_type",
         ),
         CheckConstraint("risk_level IN ('low','medium','high')", name="ck_risks_level"),

@@ -57,9 +57,7 @@ class Evidence(CreatedAtMixin, Base):
             "document_id IS NOT NULL OR deterministic_check_id IS NOT NULL",
             name="ck_evidences_source",
         ),
-        CheckConstraint(
-            "relation IN ('support','contradict','neutral')", name="ck_evidences_relation"
-        ),
+        CheckConstraint("relation IN ('support','contradict','neutral')", name="ck_evidences_relation"),
         CheckConstraint(
             "(keyword_score IS NULL OR keyword_score BETWEEN 0 AND 1)"
             " AND (vector_score IS NULL OR vector_score BETWEEN 0 AND 1)"

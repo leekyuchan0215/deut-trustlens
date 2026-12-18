@@ -22,21 +22,11 @@ class FinalResult(TimestampMixin, Base):
     )
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     final_answer: Mapped[str] = mapped_column(Text, nullable=False)
-    cautions: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
-    citations: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
-    key_issues: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
-    cross_review: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
-    source_summary: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
+    cautions: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    citations: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    key_issues: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    cross_review: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    source_summary: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     claim_distribution: Mapped[dict] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
     )
@@ -47,12 +37,8 @@ class FinalResult(TimestampMixin, Base):
     cross_review_mode: Mapped[str] = mapped_column(String(40), nullable=False)
     judge_provider: Mapped[str | None] = mapped_column(String(50), nullable=True)
     judge_model: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    judge_attempts: Mapped[int] = mapped_column(
-        SmallInteger, nullable=False, server_default="1"
-    )
+    judge_attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="1")
     fallback_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     result_version: Mapped[str] = mapped_column(String(20), nullable=False, server_default="1.1")
 
-    __table_args__ = (
-        CheckConstraint("judge_attempts >= 0", name="ck_final_results_judge_attempts"),
-    )
+    __table_args__ = (CheckConstraint("judge_attempts >= 0", name="ck_final_results_judge_attempts"),)

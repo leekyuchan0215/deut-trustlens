@@ -1,7 +1,7 @@
-"""Pydantic validation models for every LLM JSON output defined in
-docs/PROMPTS.md. Enums are validated against the exact value lists in
-app/utils/enums.py — nothing outside those lists is accepted.
-"""
+"""Validate structured model responses against the enums in app/utils/enums.py."""
+
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.utils.enums import (
@@ -129,7 +129,7 @@ class SearchQueryGenerationOutput(BaseModel):
 class SelectedEvidence(BaseModel):
     evidence_id: str
     source_type: str
-    relation: str = "support"
+    relation: Literal["support", "contradict", "neutral"]
     source_quality_score: float = Field(ge=0, le=100)
     directness_score: float = Field(ge=0, le=100)
     support_score: float = Field(ge=0, le=100)
@@ -176,7 +176,7 @@ class MissingPointItem(BaseModel):
 def _stringify_review_items(items: list) -> list[str]:
     """The Judge sometimes returns contradictions/overclaims/logic_issues as
     structured objects (e.g. {"model": "claude", "claim": "..."}) instead of
-    plain strings, even though docs/API_SPEC.md #14 defines these as
+    plain strings, even though the API schema defines these as
     list[str]. Normalize here so the stored result always matches the API
     contract in app/schemas/common.py::CrossReviewObject."""
     result = []

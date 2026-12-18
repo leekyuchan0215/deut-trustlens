@@ -73,14 +73,11 @@ export function GraphTab({
         <Card className="p-6">
           <h2 className="text-base font-bold text-slate-900">Trust Score 구성</h2>
           <p className="mb-4 text-xs text-slate-400">
-            최종 점수 {breakdown.total_score}점 · {breakdown.grade}
+            {breakdown.total_score !== null && <>최종 점수 {breakdown.total_score}점 · </>}{breakdown.grade}
           </p>
           <div className="flex flex-col gap-3">
             <ScoreBar label="근거 지지도" value={breakdown.evidence_support_score} />
             <ScoreBar label="출처 품질" value={breakdown.source_quality_score} />
-            <ScoreBar label="AI 합의도" value={breakdown.consensus_score} />
-            <ScoreBar label="논리 일관성" value={breakdown.logic_score} />
-            <ScoreBar label="최신성" value={breakdown.freshness_score} />
             <ScoreBar label="Penalty" value={combinedPenalty} max={70} />
           </div>
         </Card>

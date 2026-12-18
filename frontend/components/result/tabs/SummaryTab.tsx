@@ -74,11 +74,15 @@ export function SummaryTab({
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-6">
-          <h2 className="mb-4 text-base font-bold text-slate-900">종합 신뢰도 점수</h2>
+          <h2 className="mb-4 text-base font-bold text-slate-900">{summary.execution_mode === "mock" && "데모 · "}종합 신뢰도 점수</h2>
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-8">
-            <TrustScoreGauge score={b.total_score} grade={b.grade} />
+            {summary.trust_score === null ? <strong>평가 불가 · 검증 근거 부족</strong> :
+              <TrustScoreGauge score={summary.trust_score} grade={b.grade} />}
             <div className="w-full flex-1">
-              <ScoreBreakdownList breakdown={b} />
+              {summary.trust_score !== null && <ScoreBreakdownList breakdown={b} />}
+              <p className="mt-2 text-xs text-slate-500">
+                {b.formula_version === "2.0" ? "근거 지지도 85% + 출처 품질 15% − 모순·위험 감점" : "이전 계산식"} · 사실일 확률을 의미하지 않습니다.
+              </p>
             </div>
           </div>
           <p className="mt-3 text-center text-xs text-slate-400 sm:text-left">
@@ -156,7 +160,7 @@ export function SummaryTab({
                 {ms.score === null ? (
                   <div className="mb-2 flex items-baseline gap-2">
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 ring-1 ring-slate-200">
-                      응답 실패
+                      {ms.grade ?? "응답 실패"}
                     </span>
                   </div>
                 ) : (

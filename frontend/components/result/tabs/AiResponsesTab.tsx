@@ -72,7 +72,7 @@ export function AiResponsesTab({
                   </div>
                 </div>
                 <div className="scrollbar-thin max-h-64 overflow-y-auto whitespace-pre-line px-4 py-3 text-xs leading-relaxed text-slate-600">
-                  {response.status === "failed" ? (
+                  {response.status !== "success" ? (
                     <p className="text-red-500">{response.error_message ?? "응답 생성에 실패했습니다."}</p>
                   ) : (
                     response.response_text

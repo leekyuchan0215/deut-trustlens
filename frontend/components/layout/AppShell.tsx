@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header, type BreadcrumbItem } from "@/components/layout/Header";
 import { MOCK_BANNER_MESSAGE } from "@/lib/constants";
-import { USE_MOCK } from "@/lib/api";
+import { api } from "@/lib/api";
 
 export function AppShell({
   breadcrumbs,
@@ -14,6 +14,14 @@ export function AppShell({
   breadcrumbs?: BreadcrumbItem[];
   children: React.ReactNode;
 }) {
+  const [demo, setDemo] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    api.health().then((health) => {
+      if (active) setDemo(health.use_mock);
+    }).catch(() => { if (active) setDemo(null); });
+    return () => { active = false; };
+  }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -54,7 +62,7 @@ export function AppShell({
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <Header breadcrumbs={breadcrumbs} onMenuClick={() => setMobileOpen(true)} />
-        {USE_MOCK && (
+        {demo && (
           <div className="border-b border-amber-200/70 bg-amber-50/80 px-4 py-1.5 text-center text-xs font-medium text-amber-800 sm:px-8">
             {MOCK_BANNER_MESSAGE}
           </div>

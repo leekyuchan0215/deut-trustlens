@@ -1,9 +1,10 @@
-"""Claim Extraction (docs/PROMPTS.md #7) and Claim Consolidation (#8).
+"""Extract and consolidate claims.
 
 Both steps run on the Judge client (JUDGE_PROVIDER/JUDGE_MODEL, falling back
 to gpt->claude->gemini) so extraction/consolidation logic is not biased
 toward whichever provider happens to answer first.
 """
+
 import json
 import logging
 

@@ -1,4 +1,4 @@
-// Types mirror docs/API_SPEC.md exactly. Field names stay snake_case to match the API contract.
+// Field names stay snake_case to match the API contract.
 
 export type AnswerPurpose =
   | "fact_check"
@@ -238,18 +238,9 @@ export interface ScoreReason {
 }
 
 export interface CalculationDetail {
-  formula: string;
-  weighted_scores: Record<string, number>;
-  verification_basis: VerificationBasis;
-  core_claim_count: number;
-  verified_core_claim_count: number;
-  weak_core_claim_count: number;
-  unsupported_core_claim_count: number;
-  contradicted_core_claim_count: number;
-  supporting_claim_count: number;
-  used_evidence_count: number;
-  official_source_count: number;
-  deterministic_check_count: number;
+  evaluated?: number;
+  claims?: number;
+  weights?: { evidence: number; source: number };
 }
 
 export interface TrustScoreBreakdown {
@@ -261,7 +252,7 @@ export interface TrustScoreBreakdown {
   base_score: number;
   contradiction_penalty: number;
   risk_penalty: number;
-  total_score: number;
+  total_score: number | null;
   grade: string;
   score_reasons: Partial<
     Record<
@@ -311,6 +302,7 @@ export interface SourceSummary {
 // ---------- Result summary ----------
 
 export interface ResultSummaryResponse {
+  execution_mode: "mock" | "real";
   question_id: string;
   status: AnalysisStatus;
   original_question: string;
@@ -319,7 +311,7 @@ export interface ResultSummaryResponse {
   answer_purpose: AnswerPurpose;
   question_type: QuestionType;
   verification_basis: VerificationBasis;
-  trust_score: number;
+  trust_score: number | null;
   grade: string;
   summary: string;
   final_answer: string;
@@ -408,9 +400,9 @@ export interface Evidence {
   published_at: string | null;
   searched_at: string;
   relation: EvidenceRelation;
-  keyword_score: number;
-  vector_score: number;
-  hybrid_score: number;
+  keyword_score: number | null;
+  vector_score: number | null;
+  hybrid_score: number | null;
   source_quality_score: number;
   directness_score: number;
   support_score: number;
@@ -529,6 +521,7 @@ export interface ResultDetailResponse {
 // ---------- History ----------
 
 export interface HistoryItem {
+  execution_mode: "mock" | "real";
   question_id: string;
   question: string;
   answer_purpose: AnswerPurpose;
@@ -539,7 +532,7 @@ export interface HistoryItem {
   model_names: string[];
   trust_score: number | null;
   grade: string | null;
-  summary: string;
+  summary: string | null;
   tags: string[];
   created_at: string;
   completed_at: string | null;

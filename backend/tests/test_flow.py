@@ -91,17 +91,64 @@ def test_result_not_found(client):
     assert response.json()["error"]["code"] == "QUESTION_NOT_FOUND"
 
 
-def test_result_not_ready(client):
+def test_result_not_ready(client, monkeypatch):
+    from app.services import pipeline
+
+    # Arrange
+    def fake_run_pipeline(question_id):
+        pass
+
+    monkeypatch.setattr(
+        pipeline,
+        "run_pipeline",
+        fake_run_pipeline,
+    )
+
+    payload = {
+        "question": "25 × 4는 얼마야?",
+        "original_question": "25 × 4는 얼마야?",
+        "answer_purpose": "fact_check",
+    }
+
+    # Act - 분석 접수
     analyze_response = client.post(
         "/api/analyze",
-        json={
-            "question": "테스트용 질문입니다",
-            "original_question": "테스트용 질문입니다",
-            "answer_purpose": "fact_check",
-        },
+        json=payload,
     )
-    question_id = analyze_response.json()["question_id"]
-    response = client.get(f"/api/result/{question_id}")
-    if response.status_code == 200:
-        return
-    assert response.status_code == 409
+
+    # Assert - 분석 접수 검증
+    assert analyze_response.status_code == 202
+
+    created = analyze_response.json()
+    assert created["status"] == "queued"
+
+    question_id = created["question_id"]
+
+    try:
+        # Act - 결과 조회
+        response = client.get(f"/api/result/{question_id}")
+
+        # Assert - 미완료 결과 조회 검증
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "RESULT_NOT_READY"
+    finally:
+        # 실제 분석을 실행해 테스트용 대기 작업을 정리
+        monkeypatch.undo()
+        pipeline.run_pipeline(question_id)
+
+
+
+def test_demo_unsupported_question(client):
+    # Arrange
+    payload = {
+        "question": "테스트용 질문입니다",
+        "original_question": "테스트용 질문입니다",
+        "answer_purpose": "fact_check",
+    }
+
+    # Act
+    response = client.post("/api/analyze", json=payload)
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "DEMO_UNSUPPORTED"

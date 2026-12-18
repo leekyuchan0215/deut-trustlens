@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class AnswerPurpose(str, Enum):
+class AnswerPurpose(StrEnum):
     fact_check = "fact_check"
     concept_understanding = "concept_understanding"
     decision_support = "decision_support"
@@ -9,7 +9,7 @@ class AnswerPurpose(str, Enum):
     risk_analysis = "risk_analysis"
 
 
-class QuestionType(str, Enum):
+class QuestionType(StrEnum):
     calculation = "calculation"
     simple_fact = "simple_fact"
     comparison = "comparison"
@@ -21,7 +21,7 @@ class QuestionType(str, Enum):
     general = "general"
 
 
-class VerificationBasis(str, Enum):
+class VerificationBasis(StrEnum):
     deterministic = "deterministic"
     authoritative_fact = "authoritative_fact"
     web_evidence = "web_evidence"
@@ -29,70 +29,7 @@ class VerificationBasis(str, Enum):
     subjective = "subjective"
 
 
-class AnalysisStatus(str, Enum):
-    queued = "queued"
-    processing = "processing"
-    completed = "completed"
-    failed = "failed"
-
-
-class PipelineStage(str, Enum):
-    question_analysis = "question_analysis"
-    prompt_refinement = "prompt_refinement"
-    ai_generation = "ai_generation"
-    claim_extraction = "claim_extraction"
-    claim_consolidation = "claim_consolidation"
-    verification_strategy = "verification_strategy"
-    deterministic_verification = "deterministic_verification"
-    search_query_generation = "search_query_generation"
-    evidence_search = "evidence_search"
-    document_storage = "document_storage"
-    chunking = "chunking"
-    embedding = "embedding"
-    hybrid_search = "hybrid_search"
-    evidence_selection = "evidence_selection"
-    claim_verification = "claim_verification"
-    cross_review = "cross_review"
-    risk_analysis = "risk_analysis"
-    trust_score = "trust_score"
-    final_answer = "final_answer"
-    reflection = "reflection"
-    result_storage = "result_storage"
-    completed = "completed"
-    failed = "failed"
-
-
-class DisplayStage(str, Enum):
-    question_analysis = "question_analysis"
-    ai_generation = "ai_generation"
-    claim_extraction = "claim_extraction"
-    evidence_search = "evidence_search"
-    hybrid_search = "hybrid_search"
-    claim_verification = "claim_verification"
-    final_answer = "final_answer"
-
-
-class DisplayStepStatus(str, Enum):
-    pending = "pending"
-    processing = "processing"
-    completed = "completed"
-    failed = "failed"
-
-
-class AIProvider(str, Enum):
-    gpt = "gpt"
-    claude = "claude"
-    gemini = "gemini"
-
-
-class AIResponseStatus(str, Enum):
-    pending = "pending"
-    success = "success"
-    failed = "failed"
-    timeout = "timeout"
-
-
-class ClaimType(str, Enum):
+class ClaimType(StrEnum):
     fact = "fact"
     numeric = "numeric"
     calculation = "calculation"
@@ -104,12 +41,12 @@ class ClaimType(str, Enum):
     opinion = "opinion"
 
 
-class ClaimImportance(str, Enum):
+class ClaimImportance(StrEnum):
     core = "core"
     supporting = "supporting"
 
 
-class VerificationStatus(str, Enum):
+class VerificationStatus(StrEnum):
     pending = "pending"
     verified = "verified"
     weak_evidence = "weak_evidence"
@@ -117,13 +54,7 @@ class VerificationStatus(str, Enum):
     contradicted = "contradicted"
 
 
-class EvidenceRelation(str, Enum):
-    support = "support"
-    contradict = "contradict"
-    neutral = "neutral"
-
-
-class SourceType(str, Enum):
+class SourceType(StrEnum):
     deterministic_verifier = "deterministic_verifier"
     official = "official"
     government = "government"
@@ -136,52 +67,13 @@ class SourceType(str, Enum):
     unknown = "unknown"
 
 
-class RiskType(str, Enum):
-    hallucination = "hallucination"
-    source_credibility = "source_credibility"
-    outdated_information = "outdated_information"
-    contradiction = "contradiction"
-
-
-class RiskLevel(str, Enum):
-    low = "low"
-    medium = "medium"
-    high = "high"
-
-
-class DeterministicCheckType(str, Enum):
-    calculator = "calculator"
-    unit_conversion = "unit_conversion"
-    base_conversion = "base_conversion"
-    logic_evaluation = "logic_evaluation"
-    formula = "formula"
-    safe_code_execution = "safe_code_execution"
-    rule_based = "rule_based"
-
-
-class ExecutionMode(str, Enum):
-    mock = "mock"
-    real = "real"
-
-
 ANSWER_PURPOSE_VALUES = [e.value for e in AnswerPurpose]
 QUESTION_TYPE_VALUES = [e.value for e in QuestionType]
 VERIFICATION_BASIS_VALUES = [e.value for e in VerificationBasis]
-ANALYSIS_STATUS_VALUES = [e.value for e in AnalysisStatus]
-PIPELINE_STAGE_VALUES = [e.value for e in PipelineStage]
-DISPLAY_STAGE_VALUES = [e.value for e in DisplayStage]
-DISPLAY_STEP_STATUS_VALUES = [e.value for e in DisplayStepStatus]
-AI_PROVIDER_VALUES = [e.value for e in AIProvider]
-AI_RESPONSE_STATUS_VALUES = [e.value for e in AIResponseStatus]
 CLAIM_TYPE_VALUES = [e.value for e in ClaimType]
 CLAIM_IMPORTANCE_VALUES = [e.value for e in ClaimImportance]
 VERIFICATION_STATUS_VALUES = [e.value for e in VerificationStatus]
-EVIDENCE_RELATION_VALUES = [e.value for e in EvidenceRelation]
 SOURCE_TYPE_VALUES = [e.value for e in SourceType]
-RISK_TYPE_VALUES = [e.value for e in RiskType]
-RISK_LEVEL_VALUES = [e.value for e in RiskLevel]
-DETERMINISTIC_CHECK_TYPE_VALUES = [e.value for e in DeterministicCheckType]
-EXECUTION_MODE_VALUES = [e.value for e in ExecutionMode]
 
 # 7-step display pipeline shown on the loading screen, in order.
 DISPLAY_STEP_ORDER: list[tuple[str, str]] = [
@@ -205,15 +97,12 @@ PIPELINE_STEPS: list[tuple[str, str, int]] = [
     ("deterministic_verification", "evidence_search", 46),
     ("search_query_generation", "evidence_search", 50),
     ("evidence_search", "evidence_search", 58),
-    ("document_storage", "evidence_search", 62),
     ("chunking", "hybrid_search", 68),
     ("embedding", "hybrid_search", 74),
-    ("hybrid_search", "hybrid_search", 80),
     ("evidence_selection", "hybrid_search", 84),
     ("claim_verification", "claim_verification", 89),
     ("cross_review", "claim_verification", 92),
     ("risk_analysis", "claim_verification", 94),
-    ("trust_score", "final_answer", 96),
     ("final_answer", "final_answer", 98),
     ("result_storage", "final_answer", 99),
     ("completed", "final_answer", 100),

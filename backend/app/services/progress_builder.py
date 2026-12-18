@@ -52,9 +52,7 @@ def _build_display_steps(question: Question) -> list[DisplayStep]:
 
 
 def build_progress_response(db: Session, question: Question) -> ProgressResponse:
-    ai_responses = db.execute(
-        select(AIResponse).where(AIResponse.question_id == question.id)
-    ).scalars().all()
+    ai_responses = db.execute(select(AIResponse).where(AIResponse.question_id == question.id)).scalars().all()
     model_statuses = [
         ModelStatus(
             provider=r.provider,
@@ -67,15 +65,17 @@ def build_progress_response(db: Session, question: Question) -> ProgressResponse
 
     total_claims = db.execute(select(Claim).where(Claim.question_id == question.id)).scalars().all()
     verified_claims = [c for c in total_claims if c.verification_status == "verified"]
-    deterministic_checks = db.execute(
-        select(DeterministicCheck).where(DeterministicCheck.question_id == question.id)
-    ).scalars().all()
-    search_documents = db.execute(
-        select(SearchDocument).where(SearchDocument.question_id == question.id)
-    ).scalars().all()
-    selected_evidences = db.execute(
-        select(Evidence).where(Evidence.question_id == question.id)
-    ).scalars().all()
+    deterministic_checks = (
+        db.execute(select(DeterministicCheck).where(DeterministicCheck.question_id == question.id))
+        .scalars()
+        .all()
+    )
+    search_documents = (
+        db.execute(select(SearchDocument).where(SearchDocument.question_id == question.id)).scalars().all()
+    )
+    selected_evidences = (
+        db.execute(select(Evidence).where(Evidence.question_id == question.id)).scalars().all()
+    )
 
     message = (
         question.error_message

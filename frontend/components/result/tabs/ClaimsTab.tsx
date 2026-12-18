@@ -73,7 +73,8 @@ export function ClaimsTab({ claims }: { claims: Claim[] }) {
                 {filtered.map((claim) => (
                   <tr key={claim.id} className="border-b border-slate-50 align-top">
                     <td className="py-3 pr-3 font-semibold text-slate-500">{claim.display_id}</td>
-                    <td className="max-w-xs py-3 pr-3 text-slate-800">{claim.claim_text}</td>
+                    <td className="max-w-xs py-3 pr-3 text-slate-800">{claim.claim_text}
+                    <span className="mt-1 block text-xs text-slate-500">{claim.verification_reason}</span></td>
                     <td className="py-3 pr-3">
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                         {consensusLevelLabel(claim.consensus_level)}
@@ -109,7 +110,8 @@ export function ClaimsTab({ claims }: { claims: Claim[] }) {
                     {VERIFICATION_STATUS_LABEL[claim.verification_status]}
                   </span>
                 </div>
-                <p className="mb-2 text-sm text-slate-800">{claim.claim_text}</p>
+                <p className="mb-2 text-sm text-slate-800">{claim.claim_text}
+                    <span className="mt-1 block text-xs text-slate-500">{claim.verification_reason}</span></p>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                   <span>AI 합의도: {consensusLevelLabel(claim.consensus_level)}</span>
                   <span>근거 수: {claim.evidence_count}</span>
