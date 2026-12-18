@@ -1,6 +1,6 @@
 # TrustLens · SW QA 포트폴리오
 
-[![Backend QA CI](https://github.com/leekyuchan0215/deut-trustlens/actions/workflows/backend-ci.yml/badge.svg?branch=refactor%2Fevidence-demo)](https://github.com/leekyuchan0215/deut-trustlens/actions/workflows/backend-ci.yml?query=branch%3Arefactor%2Fevidence-demo)
+[![Backend QA CI](https://github.com/leekyuchan0215/deut-trustlens/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/leekyuchan0215/deut-trustlens/actions/workflows/backend-ci.yml?query=branch%3Amain)
 
 TrustLens는 GPT·Claude·Gemini 답변을 주장 단위로 나눠 독립 계산과 문서 근거로 검증하는 해커톤 팀 프로젝트입니다. 대회 이후에는 **잘못된 주장이 어떤 조건에서 검증을 통과하는지**에 초점을 맞춰 백엔드 테스트를 확대했습니다.
 

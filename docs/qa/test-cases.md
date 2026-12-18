@@ -73,7 +73,7 @@ pytest 수집 순서로 **9개 파일, 73개 함수, 170개 실행 항목**을 �
 
 | TC | TL | 목적 | 입력·조건 → 기대 결과 | 수준·기법 | 함수 | 통과 |
 |---|---|---|---|---|---|---:|
-| TC-33 | 12 | 코사인 범위|동일·직교·반대·영벡터 등 → 지정 유사도, 0~1 | 단위·동등 분할 | [`test_cosine_similarity`](../../backend/tests/test_hybrid_search.py#L29) | 6 |
+| TC-33 | 12 | 코사인 범위|동일·직교·영벡터 등 → 지정 유사도, 0~1 | 단위·동등 분할 | [`test_cosine_similarity`](../../backend/tests/test_hybrid_search.py#L29) | 6 |
 | TC-34 | 12 | 차원 불일치|길이 2와 3 → ValueError | 단위·경계값 | [`test_cosine_dimension_mismatch`](../../backend/tests/test_hybrid_search.py#L36) | 1 |
 | TC-35 | 13 | 가중합|0.8/0.5, 키워드 또는 벡터만 1 → 0.68, 0.6, 0.4 | 단위·결정표 | [`test_hybrid_score`](../../backend/tests/test_hybrid_search.py#L120) | 3 |
 | TC-36 | 13 | 빈 후보|두 점수 집합이 비면 빈 목록 | 단위·동등 분할 | [`test_search_no_candidates`](../../backend/tests/test_hybrid_search.py#L139) | 1 |
